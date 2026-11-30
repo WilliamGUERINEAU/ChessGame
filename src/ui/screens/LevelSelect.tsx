@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { DEMO_LEVELS } from '../../content/levels'
 import { goalSummary } from '../game/goalText'
+import { levelDescription, levelName } from '../levelText'
 
 export interface LevelSelectProps {
   readonly onBack: () => void
@@ -23,8 +24,8 @@ export function LevelSelect({ onBack, onPlay }: LevelSelectProps) {
           <li key={level.id}>
             <button type="button" className="level-card" onClick={() => onPlay(index)}>
               <span className="level-card-number">{t('levels.number', { number: index + 1 })}</span>
-              <span className="level-card-name">{t(`levels.${level.id}.name`)}</span>
-              <span className="level-card-description">{t(`levels.${level.id}.description`)}</span>
+              <span className="level-card-name">{levelName(level, t)}</span>
+              <span className="level-card-description">{levelDescription(level, t)}</span>
               <span className="level-card-goal">{goalSummary(level.definition.goal, t)}</span>
             </button>
           </li>

@@ -5,6 +5,7 @@ import type { LevelContent } from '../../content/levels'
 import { autoDeploy, battleDefinition, movePlacement, playerForward, type Placement } from '../../run/deploy'
 import { MAX_ARMY, type RunState } from '../../run/run'
 import { Board } from '../board/Board'
+import { levelDescription, levelName } from '../levelText'
 import { NO_HIGHLIGHTS } from '../game/interaction'
 import { hasPromotionPawn, nextReinforcements } from '../board/promotion'
 import { ArmyList } from './ArmyList'
@@ -49,11 +50,11 @@ export function DeployScreen({ level, run, placement, onPlacementChange, onStart
         </button>
         <div className="game-heading">
           <p className="game-level">{t('run.level', { number: run.levelIndex + 1, total: run.levelCount })}</p>
-          <h1>{t(`levels.${level.id}.name`)}</h1>
+          <h1>{levelName(level, t)}</h1>
         </div>
         <p className="game-round">{t('run.deployTitle')}</p>
       </header>
-      <p className="game-goal">{t(`levels.${level.id}.description`)}</p>
+      <p className="game-goal">{levelDescription(level, t)}</p>
 
       <div className="game-body">
         <div className="board-area">

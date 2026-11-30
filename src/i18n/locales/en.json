@@ -8,7 +8,8 @@
     "practice": "Practice",
     "back": "Back",
     "demoNotice": "A run is 5 levels in a row: you start with 2 pieces and earn a reward after each win. Practice lets you replay each level with a fixed army.",
-    "continue": "Continue the run (level {{number}})"
+    "continue": "Continue the run (level {{number}})",
+    "daily": "Daily run ({{date}})"
   },
   "settings": {
     "language": "Language"
@@ -299,7 +300,8 @@
     "previewReinforcements_one": "+ {{count}} reinforcement on the way",
     "previewReinforcements_other": "+ {{count}} reinforcements on the way",
     "previewTerrains": "Terrain: {{terrains}}",
-    "previewNoTerrain": "Open ground"
+    "previewNoTerrain": "Open ground",
+    "dailyLabel": "Daily run of {{date}}"
   },
   "unlock": {
     "title": "Unlocked!",
@@ -308,5 +310,55 @@
     "condition": {
       "scout": "Reach level 4 of a run to unlock it."
     }
+  },
+  "gen": {
+    "names": {
+      "plain": {
+        "0": "The bare plain",
+        "1": "The open field",
+        "2": "The moor",
+        "3": "The dueling meadow",
+        "4": "The windy plateau",
+        "5": "The steppe"
+      },
+      "forest": {
+        "0": "The dark wood",
+        "1": "The whispering forest",
+        "2": "The thicket",
+        "3": "The clearing",
+        "4": "The undergrowth",
+        "5": "The lost grove"
+      },
+      "lake": {
+        "0": "The black pond",
+        "1": "The shores",
+        "2": "The quiet lake",
+        "3": "The ford",
+        "4": "The shadow pool",
+        "5": "The marshes"
+      },
+      "ice": {
+        "0": "The frozen lake",
+        "1": "The ice floe",
+        "2": "The ice mirror",
+        "3": "The frozen pass",
+        "4": "The rink",
+        "5": "The still waters"
+      },
+      "ruins": {
+        "0": "The ruins",
+        "1": "The old fort",
+        "2": "The broken walls",
+        "3": "The fallen citadel",
+        "4": "The ramparts",
+        "5": "The cloister"
+      }
+    },
+    "enemies_one": "{{count}} enemy: {{pieces}}.",
+    "enemies_other": "{{count}} enemies: {{pieces}}.",
+    "reinforcements_one": "{{count}} reinforcement on the way.",
+    "reinforcements_other": "{{count}} reinforcements on the way.",
+    "terrains": "Terrain: {{terrains}}.",
+    "open": "Open ground."
   }
 }

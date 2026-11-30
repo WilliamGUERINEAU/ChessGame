@@ -74,7 +74,7 @@ describe('createLevel', () => {
 
   it('résout la cible d’un objectif de capture', () => {
     const state = createLevel({ ...base, goal: { kind: 'capture', target: { x: 2, y: 0 }, maxRounds: 5 } })
-    expect(state.goal).toEqual({ kind: 'capture', targetId: 'e1', maxRounds: 5 })
+    expect(state.goal).toEqual({ kind: 'capture', targetId: 'e1', maxRounds: 5, post: { x: 2, y: 0 } })
     expect(() =>
       createLevel({ ...base, goal: { kind: 'capture', target: { x: 0, y: 2 } } }),
     ).toThrow('ennemie')

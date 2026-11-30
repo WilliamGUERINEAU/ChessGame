@@ -14,8 +14,11 @@ nouvelle pièce ou un pouvoir pour une pièce qu'il possède.
 ## 2. Structure d'un run
 
 - **Carte à embranchements** (à venir) : à chaque étape, le joueur choisit le
-  prochain nœud. Pour l'instant, un run enchaîne les 6 niveaux de démonstration
-  dans l'ordre.
+  prochain nœud. Pour l'instant, un run enchaîne **6 niveaux générés** à partir de
+  sa graine (les 6 niveaux de démonstration restent jouables en entraînement).
+- **Run du jour** ✅ : même graine pour tout le monde à une date donnée (même plateau,
+  mêmes ennemis, mêmes tirages tant que les choix sont les mêmes) ; le bilan le
+  rappelle.
 - **Types de nœuds** : combat, survie, capture, boss (fin d'acte).
 - **Héros** ✅ : en début de run, le joueur choisit une **classe de départ**. Chaque
   classe a un héros (une pièce) avec un pouvoir de départ et une armée.
@@ -78,11 +81,39 @@ nouvelle pièce ou un pouvoir pour une pièce qu'il possède.
   pour chaque niveau, avec et sans les murs. L'ennemi, lui, peut punir un placement
   imprudent dès son premier coup.
 
-### Génération (hybride)
-- Formes de plateau et gabarits **faits main**.
-- Ennemis et terrains **tirés au hasard** selon un **budget de difficulté**.
-- Tout le hasard passe par un générateur à graine (`src/engine/rng.ts`) : une même
-  graine rejoue le même run.
+### Génération ✅ (`src/content/generator.ts`)
+- Tout le hasard passe par le générateur à graine : **la graine du run suffit** à
+  retrouver ses 6 niveaux (la sauvegarde ne les stocke pas). Génération en ~8 ms.
+- **Plan du run** (objectifs possibles par étape ; l'objectif précédent revient trois
+  fois moins souvent) :
+
+  | Niveau | Objectifs | Ennemis | Budget | IA |
+  |---|---|---|---|---|
+  | 1 | tout capturer | 2 | 4 | 2 demi-coups |
+  | 2 | tout capturer, interception | 3 | 7 | 3 |
+  | 3 | tout capturer, survie | 3 | 8 | 3 |
+  | 4 | interception, survie, tout capturer | 3 | 9 | 3 |
+  | 5 | tout capturer, survie, interception | 4 | 10 | 3 |
+  | 6 | capture d'une cible | cible + 3 gardes | 6 | 3 |
+
+  Coûts : Pion 1, Cavalier 3, Fou 3, Tour 5, Dame 8 (la Dame n'apparaît qu'en survie).
+- **Plateau** 9 × 10 : rectangle, coins du haut arrondis ou bras en L ; thème
+  (plaine, forêt, lac, glace, ruines) qui donne aussi son nom au niveau ; quelques
+  forêts partout ; les deux dernières rangées restent du sol.
+- **Objectifs** :
+  - tout capturer : limite de 10 + 2 tours par ennemi ;
+  - survie : 5 tours, Cavaliers sur les flancs au tour 2, pièce lourde et Pions au
+    tour 3, agressivité 2 ;
+  - interception : 6 tours, sorties dans les coins bas, un coureur de plus, au moins
+    une Tour, Fous sur la couleur des sorties, chacun à 3 coups ou plus d'une sortie ;
+  - capture : Tour cible à 4 PV dans un coin du fond, 14 tours ; elle **garde son
+    poste** (l'IA la ramène vers sa case de départ) au lieu de fuir.
+- **Règles vérifiées** à la génération (sinon nouvel essai) : plateau d'un seul
+  tenant, zone sûre au premier coup (même sans murs), ennemis hors de la zone,
+  sorties assez loin. Les tests vérifient 40 runs et la jouabilité par simulation.
+- **Calibrage** (12 runs simulés, meilleure de deux forces) : niveau 1 11/12 ;
+  interception 10/20 (des ennemis s'échappent) ; tout capturer ~45 % ; survie
+  100 % (comme « Tenir la ligne », héros souvent blessé) ; capture 9/12.
 
 ### Terrains ✅
 | Terrain | Effet |
@@ -336,7 +367,7 @@ testLevel({
 ### Ensuite
 - Carte à embranchements et types de nœuds.
 - Option pour désactiver les déblocages (mode roguelike pur).
-- Équilibrage du run : dans les parties simulées, beaucoup de runs échouent au
-  niveau 5 (« Le gardien », temps écoulé) ; les blocages restants viennent surtout
-  des limites du joueur simulé (il défend au lieu d'attaquer). À confirmer par des
-  parties humaines.
+- Équilibrage des niveaux générés par des parties humaines (le joueur simulé reste
+  timide avec des pièces blessées).
+- La Gardienne (entraînement) est devenue facile depuis qu'elle garde son poste
+  (10/10 en simulation, armée d'entraînement avec une Dame).

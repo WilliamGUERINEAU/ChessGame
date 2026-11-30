@@ -231,3 +231,20 @@ describe('IA : dernier ennemi', () => {
     })
   })
 })
+
+describe('IA : la cible garde son poste', () => {
+  it('en capture, la cible ne s’éloigne pas de sa case de départ sans raison', () => {
+    const state = testLevel({
+      terrain: ['.......', '.......', '.......', '.......', '.......'],
+      units: ['...r...', '', '', '', 'K......'],
+      hero: { x: 0, y: 4 },
+      goal: { kind: 'capture', target: { x: 3, y: 0 } },
+    })
+    const ranked = rankActions({ ...state, sideToMove: 'enemy' }, { depth: 1 })
+    const scoreTo = (x: number, y: number) =>
+      ranked.find((entry) => entry.action.kind === 'move' && entry.action.to.x === x && entry.action.to.y === y)?.score
+    // Un pas près du poste vaut mieux qu'un grand écart (descendre au fond, filer au bord).
+    expect(scoreTo(3, 1)).toBeGreaterThan(scoreTo(3, 4) as number)
+    expect(scoreTo(2, 0)).toBeGreaterThan(scoreTo(0, 0) as number)
+  })
+})

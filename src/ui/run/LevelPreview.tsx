@@ -5,6 +5,7 @@ import { ExitMark } from '../board/Board'
 import { PieceGlyph } from '../board/PieceGlyph'
 import { CELL, TerrainTile } from '../board/TerrainTile'
 import { goalSummary } from '../game/goalText'
+import { levelName } from '../levelText'
 
 /**
  * Aperçu du niveau suivant : plateau, ennemis (renforts compris), zone de déploiement,
@@ -24,7 +25,7 @@ export function LevelPreview({ level }: { level: LevelContent }) {
   return (
     <section className="level-preview" aria-label={t('run.nextLevel')}>
       <h2>
-        {t('run.nextLevel')} : {t(`levels.${level.id}.name`)}
+        {t('run.nextLevel')} : {levelName(level, t)}
       </h2>
       <div className="level-preview-body">
         <svg className="level-preview-board" viewBox={`0 0 ${board.width * CELL} ${board.height * CELL}`} aria-hidden="true">

@@ -14,10 +14,13 @@ export interface HomeProps {
   readonly savedLevel: number | null
   readonly onContinue: () => void
   readonly onNewRun: () => void
+  /** « Run du jour » : mêmes niveaux pour tout le monde à cette date. */
+  readonly onDaily: () => void
+  readonly dailyDate: string
   readonly onPractice: () => void
 }
 
-export function Home({ savedLevel, onContinue, onNewRun, onPractice }: HomeProps) {
+export function Home({ savedLevel, onContinue, onNewRun, onDaily, dailyDate, onPractice }: HomeProps) {
   const { t, i18n } = useTranslation()
 
   return (
@@ -45,6 +48,9 @@ export function Home({ savedLevel, onContinue, onNewRun, onPractice }: HomeProps
         )}
         <button type="button" className={savedLevel !== null ? 'button-secondary' : 'button-primary'} onClick={onNewRun}>
           {t('menu.newRun')}
+        </button>
+        <button type="button" className="button-secondary" onClick={onDaily}>
+          {t('menu.daily', { date: new Date(`${dailyDate}T12:00:00`).toLocaleDateString(i18n.resolvedLanguage, { day: 'numeric', month: 'long' }) })}
         </button>
         <button type="button" className="button-secondary" onClick={onPractice}>
           {t('menu.practice')}

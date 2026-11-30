@@ -50,6 +50,8 @@ export interface RunState {
   readonly endReason: EndReason | null
   /** Pouvoirs pas encore débloqués : jamais proposés pendant ce run (absent = aucun). */
   readonly lockedPowers?: readonly PowerId[]
+  /** « Run du jour » : sa date (AAAA-MM-JJ). */
+  readonly daily?: string
 }
 
 /** Rareté des pièces proposées en récompense (jamais de Roi). */

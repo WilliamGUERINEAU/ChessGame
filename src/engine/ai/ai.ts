@@ -86,6 +86,11 @@ const HERO_HP_VALUE = 3
 const SURVIVE_HERO_HP_VALUE = 8
 /** Valeur supplémentaire de la cible d'un niveau de capture. */
 const TARGET_BONUS = 6
+/**
+ * Capture : la cible tient son poste (sa case de départ) au lieu de fuir. Chaque case
+ * d'écart lui coûte autant ; le joueur doit percer la garde plutôt que la pourchasser.
+ */
+const POST_KEEPING = 2
 /** Interception : valeur de chaque case gagnée par un ennemi vers la sortie la plus proche. */
 const EXIT_APPROACH = 1
 /** Poids de l'approche des pièces du joueur vers leur objectif (parties IA contre IA). */
@@ -282,6 +287,9 @@ function enemyApproachValue(state: GameState, piece: Piece, weights: Weights): n
   }
   const hero = state.pieces.find((candidate) => candidate.id === state.heroId)
   const targetId = state.goal.kind === 'capture' ? state.goal.targetId : null
+  if (state.goal.kind === 'capture' && piece.id === targetId && state.goal.post) {
+    return POST_KEEPING * Math.max(0, reach - walkDistance(board, state.goal.post, piece.pos))
+  }
   if (!hero || piece.id === targetId) return 0
   return weights.enemyApproach * Math.max(0, reach - walkDistance(board, hero.pos, piece.pos))
 }

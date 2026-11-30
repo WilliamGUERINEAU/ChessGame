@@ -14,7 +14,7 @@ export interface RunSummaryProps {
 
 /** Bilan d'un run gagné ou perdu. */
 export function RunSummary({ run, unlocks, onNewRun, onMenu }: RunSummaryProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const won = run.phase === 'won'
   return (
     <main className="levels run-summary">
@@ -28,6 +28,13 @@ export function RunSummary({ run, unlocks, onNewRun, onMenu }: RunSummaryProps) 
             ? t(`end.reason.${run.endReason}`)
             : ''}
       </p>
+      {run.daily && (
+        <p className="muted">
+          {t('run.dailyLabel', {
+            date: new Date(`${run.daily}T12:00:00`).toLocaleDateString(i18n.resolvedLanguage, { day: 'numeric', month: 'long', year: 'numeric' }),
+          })}
+        </p>
+      )}
       <p className="muted">
         {t(`classes.${run.classId}.name`)} · {t('run.levelsCleared', { count: run.levelsCleared, total: run.levelCount })}
       </p>

@@ -35,7 +35,8 @@ export type GameMode =
     }
 
 export interface GameScreenProps {
-  readonly levelId: string
+  /** Nom du niveau, déjà traduit. */
+  readonly levelName: string
   /** Numéro du niveau, à partir de 1. */
   readonly levelNumber: number
   readonly setup: BattleSetup
@@ -44,7 +45,7 @@ export interface GameScreenProps {
 
 const TERRAINS: readonly Terrain[] = ['floor', 'forest', 'water', 'wall', 'ice']
 
-export function GameScreen({ levelId, levelNumber, setup, mode }: GameScreenProps) {
+export function GameScreen({ levelName, levelNumber, setup, mode }: GameScreenProps) {
   const { t } = useTranslation()
   const game = useGame(setup)
   const [muted, setMutedState] = useState(isMuted)
@@ -99,7 +100,7 @@ export function GameScreen({ levelId, levelNumber, setup, mode }: GameScreenProp
               ? t('run.level', { number: levelNumber, total: mode.levelCount })
               : t('levels.number', { number: levelNumber })}
           </p>
-          <h1>{t(`levels.${levelId}.name`)}</h1>
+          <h1>{levelName}</h1>
         </div>
         <div className="game-header-side">
           <p className={urgent ? 'game-round game-round--urgent' : 'game-round'}>{roundLabel(state.goal, state.round, t)}</p>

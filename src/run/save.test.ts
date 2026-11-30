@@ -22,7 +22,7 @@ function savedBattle(): SavedRun {
   const level = DEMO_LEVELS[0]
   const placement = autoDeploy(run.army, run.heroId, level.deployment, playerForward(level))
   const state = createLevel(battleDefinition(level, run, placement))
-  return { version: 1, run, placement, battle: { state, plies: 3 } }
+  return { version: 2, run, placement, battle: { state, plies: 3 } }
 }
 
 describe('sauvegarde du run', () => {
@@ -35,7 +35,7 @@ describe('sauvegarde du run', () => {
 
   it('ignore et efface une sauvegarde illisible ou incompatible', () => {
     const store = memoryStore()
-    store.setItem('gambit-rogue.run.v1', '{pas du json')
+    store.setItem('gambit-rogue.run.v2', '{pas du json')
     expect(loadRun(COUNT, store)).toBeNull()
 
     saveRun(savedBattle(), store)

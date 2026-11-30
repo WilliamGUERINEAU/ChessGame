@@ -14,7 +14,8 @@ export type Goal =
   | { readonly kind: 'eliminate'; readonly maxRounds?: number }
   | { readonly kind: 'survive'; readonly rounds: number }
   | { readonly kind: 'intercept'; readonly exits: readonly Pos[]; readonly rounds: number }
-  | { readonly kind: 'capture'; readonly targetId: string; readonly maxRounds?: number }
+  /** `post` : case de départ de la cible, qu'elle garde au lieu de fuir. */
+  | { readonly kind: 'capture'; readonly targetId: string; readonly maxRounds?: number; readonly post?: Pos }
 
 export type Status = 'ongoing' | 'won' | 'lost'
 

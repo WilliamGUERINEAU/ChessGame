@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { dailySeed, localDate, RUN_LENGTH } from './content/generator'
 import { DEMO_LEVELS } from './content/levels'
 import type { ClassId } from './run/classes'
 import { clearRun, loadRun, type SavedRun } from './run/save'
@@ -10,8 +12,14 @@ import { LevelSelect } from './ui/screens/LevelSelect'
 
 type Screen =
   | { readonly name: 'home' }
-  | { readonly name: 'classSelect' }
-  | { readonly name: 'run'; readonly classId: ClassId; readonly seed: number; readonly resume?: SavedRun }
+  | { readonly name: 'classSelect'; readonly daily?: string }
+  | {
+      readonly name: 'run'
+      readonly classId: ClassId
+      readonly seed: number
+      readonly resume?: SavedRun
+      readonly daily?: string
+    }
   | { readonly name: 'practice' }
   | { readonly name: 'practiceGame'; readonly index: number; readonly attempt: number }
 
@@ -19,6 +27,7 @@ type Screen =
 const newSeed = () => Math.floor(Math.random() * 2 ** 32)
 
 export default function App() {
+  const { t } = useTranslation()
   const [screen, setScreen] = useState<Screen>({ name: 'home' })
 
   useEffect(() => {
@@ -29,7 +38,8 @@ export default function App() {
 
   switch (screen.name) {
     case 'home': {
-      const saved = loadRun(DEMO_LEVELS.length)
+      const saved = loadRun(RUN_LENGTH)
+      const today = localDate()
       return (
         <Home
           savedLevel={saved ? saved.run.levelIndex + 1 : null}
@@ -41,6 +51,11 @@ export default function App() {
             clearRun()
             setScreen({ name: 'classSelect' })
           }}
+          onDaily={() => {
+            clearRun()
+            setScreen({ name: 'classSelect', daily: today })
+          }}
+          dailyDate={today}
           onPractice={() => setScreen({ name: 'practice' })}
         />
       )
@@ -49,7 +64,13 @@ export default function App() {
       return (
         <ClassSelect
           onBack={home}
-          onChoose={(classId) => setScreen({ name: 'run', classId, seed: newSeed() })}
+          onChoose={(classId) =>
+            setScreen(
+              screen.daily
+                ? { name: 'run', classId, seed: dailySeed(screen.daily), daily: screen.daily }
+                : { name: 'run', classId, seed: newSeed() },
+            )
+          }
         />
       )
     case 'run':
@@ -60,6 +81,7 @@ export default function App() {
           classId={screen.classId}
           seed={screen.seed}
           resume={screen.resume}
+          daily={screen.daily}
           onExit={home}
           onNewRun={() => setScreen({ name: 'classSelect' })}
         />
@@ -74,7 +96,7 @@ export default function App() {
         // La clé remonte l'écran à chaque nouvel essai : le niveau repart de zéro.
         <GameScreen
           key={`${level.id}-${screen.attempt}`}
-          levelId={level.id}
+          levelName={t(level.nameKey)}
           levelNumber={screen.index + 1}
           setup={{
             definition: level.definition,

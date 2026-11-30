@@ -9,8 +9,12 @@ import { withStartingPowers } from './rules'
  * la zone `deployment`.
  */
 export interface LevelContent {
-  /** Identifiant stable, aussi utilisé pour les textes : `levels.<id>.name` et `.description`. */
+  /** Identifiant stable. */
   readonly id: string
+  /** Clé de traduction du nom du niveau. */
+  readonly nameKey: string
+  /** Clé de traduction de sa description ; `null` pour un niveau généré (décrit d'après son contenu). */
+  readonly descriptionKey: string | null
   readonly definition: LevelDefinition
   /** Cases où le joueur déploie son armée dans un run. */
   readonly deployment: readonly Pos[]
@@ -56,6 +60,8 @@ function level(id: string, spec: LevelSpec): LevelContent {
   }))
   return {
     id,
+    nameKey: `levels.${id}.name`,
+    descriptionKey: `levels.${id}.description`,
     deployment: cellsMarked(spec.deployment),
     aiDepth: spec.aiDepth ?? DEFAULT_LEVEL_AI.depth,
     aiAggression: spec.aiAggression ?? DEFAULT_LEVEL_AI.aggression,

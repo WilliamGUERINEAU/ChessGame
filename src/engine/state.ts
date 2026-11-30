@@ -196,8 +196,8 @@ export function createLevel(def: LevelDefinition): GameState {
         throw new Error(`Limite de tours invalide : ${maxRounds}`)
       }
       goal = maxRounds === undefined
-        ? { kind: 'capture', targetId: target.id }
-        : { kind: 'capture', targetId: target.id, maxRounds }
+        ? { kind: 'capture', targetId: target.id, post: targetPos }
+        : { kind: 'capture', targetId: target.id, maxRounds, post: targetPos }
       break
     }
   }

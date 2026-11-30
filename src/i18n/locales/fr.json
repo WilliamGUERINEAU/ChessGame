@@ -8,7 +8,8 @@
     "practice": "Entraînement",
     "back": "Retour",
     "demoNotice": "Un run, ce sont 5 niveaux d’affilée : vous partez avec 2 pièces et gagnez une récompense après chaque victoire. L’entraînement permet de rejouer chaque niveau avec une armée fixe.",
-    "continue": "Continuer le run (niveau {{number}})"
+    "continue": "Continuer le run (niveau {{number}})",
+    "daily": "Run du jour ({{date}})"
   },
   "settings": {
     "language": "Langue"
@@ -299,7 +300,8 @@
     "previewReinforcements_one": "+ {{count}} renfort en cours de route",
     "previewReinforcements_other": "+ {{count}} renforts en cours de route",
     "previewTerrains": "Terrains : {{terrains}}",
-    "previewNoTerrain": "Terrain dégagé"
+    "previewNoTerrain": "Terrain dégagé",
+    "dailyLabel": "Run du jour du {{date}}"
   },
   "unlock": {
     "title": "Débloqué !",
@@ -308,5 +310,55 @@
     "condition": {
       "scout": "Atteignez le niveau 4 d’un run pour la débloquer."
     }
+  },
+  "gen": {
+    "names": {
+      "plain": {
+        "0": "La plaine nue",
+        "1": "Le champ ouvert",
+        "2": "La lande",
+        "3": "Le pré des duels",
+        "4": "Le plateau venteux",
+        "5": "La steppe"
+      },
+      "forest": {
+        "0": "Le bois sombre",
+        "1": "La forêt des murmures",
+        "2": "Le taillis",
+        "3": "La clairière",
+        "4": "Les sous-bois",
+        "5": "Le bosquet perdu"
+      },
+      "lake": {
+        "0": "L’étang noir",
+        "1": "Les rives",
+        "2": "Le lac tranquille",
+        "3": "Le gué",
+        "4": "La mare aux ombres",
+        "5": "Les marais"
+      },
+      "ice": {
+        "0": "Le lac gelé",
+        "1": "La banquise",
+        "2": "Le miroir de glace",
+        "3": "Le col glacé",
+        "4": "La patinoire",
+        "5": "Les eaux figées"
+      },
+      "ruins": {
+        "0": "Les ruines",
+        "1": "Le vieux fort",
+        "2": "Les murs brisés",
+        "3": "La citadelle tombée",
+        "4": "Les remparts",
+        "5": "Le cloître"
+      }
+    },
+    "enemies_one": "{{count}} ennemi : {{pieces}}.",
+    "enemies_other": "{{count}} ennemis : {{pieces}}.",
+    "reinforcements_one": "{{count}} renfort en route.",
+    "reinforcements_other": "{{count}} renforts en route.",
+    "terrains": "Terrains : {{terrains}}.",
+    "open": "Terrain dégagé."
   }
 }

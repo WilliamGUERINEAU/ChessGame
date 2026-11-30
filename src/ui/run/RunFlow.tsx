@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { DEMO_LEVELS } from '../../content/levels'
+import { useTranslation } from 'react-i18next'
+import { generateRun, RUN_LENGTH } from '../../content/generator'
+import type { LevelContent } from '../../content/levels'
 import type { ClassId } from '../../run/classes'
 import { autoDeploy, battleDefinition, playerForward, type Placement } from '../../run/deploy'
 import { applyReward, beginBattle, finishBattle, startRun, type RunState } from '../../run/run'
@@ -7,6 +9,7 @@ import { loadProfile, lockedPowers, newlyUnlocked, recordCombatWon, saveProfile 
 import { clearRun, saveRun, type SavedRun } from '../../run/save'
 import type { GameState } from '../../engine'
 import type { BattleSetup } from '../game/useGame'
+import { levelName } from '../levelText'
 import { AbandonDialog, GameScreen } from '../screens/GameScreen'
 import { DeployScreen } from './DeployScreen'
 import { RewardScreen } from './RewardScreen'
@@ -20,30 +23,33 @@ export interface RunFlowProps {
   readonly onNewRun: () => void
   /** Run sauvegardé à reprendre (sinon un nouveau run commence). */
   readonly resume?: SavedRun
+  /** Date (AAAA-MM-JJ) d'un « Run du jour ». */
+  readonly daily?: string
 }
 
-const LEVELS = DEMO_LEVELS
-
-function defaultPlacement(run: RunState): Placement {
-  const level = LEVELS[run.levelIndex]
+function defaultPlacement(run: RunState, levels: readonly LevelContent[]): Placement {
+  const level = levels[run.levelIndex]
   return autoDeploy(run.army, run.heroId, level.deployment, playerForward(level))
 }
 
 /** Déroulement d'un run : déploiement → combat → récompense → … → bilan. */
-export function RunFlow({ classId, seed, onExit, onNewRun, resume }: RunFlowProps) {
+export function RunFlow({ classId, seed, onExit, onNewRun, resume, daily }: RunFlowProps) {
+  const { t } = useTranslation()
   const [profileAtStart] = useState(loadProfile)
   const [profile, setProfile] = useState(profileAtStart)
   const [run, setRun] = useState(
-    () => resume?.run ?? startRun(classId, seed, LEVELS.length, lockedPowers(profileAtStart)),
+    () => resume?.run ?? { ...startRun(classId, seed, RUN_LENGTH, lockedPowers(profileAtStart)), ...(daily ? { daily } : {}) },
   )
-  const [placement, setPlacement] = useState(() => resume?.placement ?? defaultPlacement(run))
+  // Les niveaux du run sont générés à partir de sa graine : ils se retrouvent à l'identique à la reprise.
+  const levels = useMemo(() => generateRun(run.seed), [run.seed])
+  const [placement, setPlacement] = useState(() => resume?.placement ?? defaultPlacement(run, levels))
   const [battle, setBattle] = useState<SavedRun['battle']>(() => resume?.battle ?? null)
   const [confirmAbandon, setConfirmAbandon] = useState(false)
 
   // Sauvegarde automatique ; un run terminé n'est plus à reprendre.
   useEffect(() => {
     if (run.phase === 'won' || run.phase === 'lost') clearRun()
-    else saveRun({ version: 1, run, placement, battle: run.phase === 'battle' ? battle : null })
+    else saveRun({ version: 2, run, placement, battle: run.phase === 'battle' ? battle : null })
   }, [run, placement, battle])
 
   const onProgress = useCallback((state: GameState, plies: number) => {
@@ -55,7 +61,7 @@ export function RunFlow({ classId, seed, onExit, onNewRun, resume }: RunFlowProp
     clearRun()
     onExit()
   }
-  const level = LEVELS[Math.min(run.levelIndex, LEVELS.length - 1)]
+  const level = levels[Math.min(run.levelIndex, levels.length - 1)]
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -103,7 +109,7 @@ export function RunFlow({ classId, seed, onExit, onNewRun, resume }: RunFlowProp
       return (
         <GameScreen
           key={`battle-${run.levelIndex}`}
-          levelId={level.id}
+          levelName={levelName(level, t)}
           levelNumber={run.levelIndex + 1}
           setup={setup}
           mode={{
@@ -130,11 +136,11 @@ export function RunFlow({ classId, seed, onExit, onNewRun, resume }: RunFlowProp
         <>
           <RewardScreen
             run={run}
-            nextLevel={LEVELS[Math.min(run.levelIndex + 1, LEVELS.length - 1)]}
+            nextLevel={levels[Math.min(run.levelIndex + 1, levels.length - 1)]}
             onConfirm={(option, targetId) => {
               const next = applyReward(run, option, targetId)
               setRun(next)
-              setPlacement(defaultPlacement(next))
+              setPlacement(defaultPlacement(next, levels))
             }}
             onAbandon={() => setConfirmAbandon(true)}
           />

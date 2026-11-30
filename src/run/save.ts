@@ -4,7 +4,8 @@ import type { RunState } from './run'
 
 /** Run sauvegardé sur l'appareil, pour reprendre après un rechargement ou une fermeture. */
 export interface SavedRun {
-  readonly version: 1
+  /** 2 : niveaux générés à partir de la graine (les sauvegardes de version 1 sont ignorées). */
+  readonly version: 2
   readonly run: RunState
   readonly placement: Placement
   /** Combat en cours (absent hors combat). */
@@ -18,7 +19,7 @@ export interface KeyValueStore {
   removeItem(key: string): void
 }
 
-const KEY = 'gambit-rogue.run.v1'
+const KEY = 'gambit-rogue.run.v2'
 
 function defaultStore(): KeyValueStore | null {
   try {
@@ -32,7 +33,7 @@ const isObject = (value: unknown): value is Record<string, unknown> => typeof va
 
 /** Vérification de forme : un run illisible ou d'une autre version est ignoré. */
 function isSavedRun(value: unknown, levelCount: number): value is SavedRun {
-  if (!isObject(value) || value.version !== 1 || !isObject(value.run) || !isObject(value.placement)) return false
+  if (!isObject(value) || value.version !== 2 || !isObject(value.run) || !isObject(value.placement)) return false
   const run = value.run
   if (!Array.isArray(run.army) || typeof run.heroId !== 'string' || typeof run.phase !== 'string') return false
   if (typeof run.levelIndex !== 'number' || run.levelIndex < 0 || run.levelIndex >= levelCount) return false
