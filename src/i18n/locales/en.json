@@ -301,7 +301,9 @@
     "previewReinforcements_other": "+ {{count}} reinforcements on the way",
     "previewTerrains": "Terrain: {{terrains}}",
     "previewNoTerrain": "Open ground",
-    "dailyLabel": "Daily run of {{date}}"
+    "dailyLabel": "Daily run of {{date}}",
+    "levelUpTitle": "Level ups",
+    "levelUp": "{{piece}}: level {{from}} → {{to}}"
   },
   "unlock": {
     "title": "Unlocked!",
@@ -360,5 +362,26 @@
     "reinforcements_other": "{{count}} reinforcements on the way.",
     "terrains": "Terrain: {{terrains}}.",
     "open": "Open ground."
+  },
+  "stats": {
+    "level": "Lv. {{level}}",
+    "xp": "{{xp}} / 100 XP",
+    "hp": "HP",
+    "atk": "ATK",
+    "def": "DEF",
+    "res": "RES",
+    "spd": "SPD"
+  },
+  "weapons": {
+    "sword": "Sword",
+    "axe": "Axe",
+    "lance": "Lance",
+    "magic": "Magic"
+  },
+  "moveTypes": {
+    "infantry": "Infantry",
+    "cavalry": "Cavalry",
+    "flying": "Flying",
+    "armored": "Armored"
   }
 }

@@ -43,7 +43,12 @@ export interface PieceDefinition {
   readonly def: number
   readonly res: number
   readonly spd: number
+  /** Gains de statistiques à chaque niveau (fixes, donc prévisibles). */
+  readonly growth: { readonly hp: number; readonly atk: number; readonly def: number; readonly res: number; readonly spd: number }
 }
+
+/** Niveau maximal d'une unité. */
+export const MAX_LEVEL = 10
 
 /** Portée maximale d'une glissade de cuirassé. */
 export const ARMORED_RANGE = 3
@@ -52,26 +57,32 @@ export const PIECES: Readonly<Record<PieceType, PieceDefinition>> = {
   king: {
     movement: { kind: 'slide', vectors: ALL_DIRECTIONS, range: 1 },
     weapon: 'sword', moveType: 'infantry', hp: 14, atk: 7, def: 5, res: 3, spd: 5,
+    growth: { hp: 2, atk: 1, def: 1, res: 0, spd: 1 },
   },
   queen: {
     movement: { kind: 'slide', vectors: ALL_DIRECTIONS, range: Infinity },
     weapon: 'magic', moveType: 'infantry', hp: 11, atk: 8, def: 2, res: 6, spd: 7,
+    growth: { hp: 1, atk: 1, def: 0, res: 1, spd: 1 },
   },
   rook: {
     movement: { kind: 'slide', vectors: ORTHOGONAL, range: Infinity },
     weapon: 'axe', moveType: 'armored', hp: 14, atk: 7, def: 7, res: 1, spd: 2,
+    growth: { hp: 2, atk: 1, def: 1, res: 0, spd: 0 },
   },
   bishop: {
     movement: { kind: 'slide', vectors: DIAGONAL, range: Infinity },
     weapon: 'magic', moveType: 'flying', hp: 9, atk: 6, def: 2, res: 5, spd: 8,
+    growth: { hp: 1, atk: 1, def: 0, res: 1, spd: 1 },
   },
   knight: {
     movement: { kind: 'leap', vectors: KNIGHT_JUMPS },
     weapon: 'lance', moveType: 'cavalry', hp: 11, atk: 7, def: 4, res: 2, spd: 6,
+    growth: { hp: 2, atk: 1, def: 1, res: 0, spd: 1 },
   },
   pawn: {
     movement: { kind: 'pawn' },
     weapon: 'sword', moveType: 'infantry', hp: 7, atk: 6, def: 2, res: 1, spd: 4,
+    growth: { hp: 1, atk: 1, def: 1, res: 0, spd: 1 },
   },
 }
 
@@ -97,6 +108,10 @@ export interface Piece {
   readonly def: number
   readonly res: number
   readonly spd: number
+  /** Niveau de l'unité (1 à MAX_LEVEL) : ses statistiques en dépendent. */
+  readonly level: number
+  /** Pièces adverses abattues pendant ce combat (pour l'expérience). */
+  readonly kills: number
   /** A déjà agi pendant ce niveau (perd le double pas du pion). */
   readonly hasMoved: boolean
   /** Pouvoirs portés (un pouvoir cumulable apparaît une fois par exemplaire). */

@@ -1,6 +1,7 @@
 import {
   canReceive,
   createRng,
+  MAX_LEVEL,
   POWER_IDS,
   type EndReason,
   type GameState,
@@ -19,6 +20,23 @@ export interface ArmyPiece {
   readonly id: string
   readonly type: PieceType
   readonly powers: readonly PowerId[]
+  /** Niveau (1 par défaut) et expérience accumulée vers le suivant (0 à 99). */
+  readonly level?: number
+  readonly xp?: number
+}
+
+/** Expérience gagnée par chaque survivant d'un combat gagné, et par pièce abattue. */
+export const XP_PER_VICTORY = 30
+export const XP_PER_KILL = 20
+/** Expérience nécessaire pour monter d'un niveau. */
+export const XP_PER_LEVEL = 100
+
+/** Une montée de niveau à annoncer. */
+export interface LevelUp {
+  readonly id: string
+  readonly type: PieceType
+  readonly from: number
+  readonly to: number
 }
 
 /**
@@ -52,6 +70,8 @@ export interface RunState {
   readonly lockedPowers?: readonly PowerId[]
   /** « Run du jour » : sa date (AAAA-MM-JJ). */
   readonly daily?: string
+  /** Montées de niveau du dernier combat gagné. */
+  readonly levelUps?: readonly LevelUp[]
 }
 
 /** Rareté des pièces proposées en récompense (jamais de Roi). */
@@ -124,11 +144,23 @@ export function finishBattle(run: RunState, final: GameState): RunState {
   if (final.status === 'ongoing') throw new Error('Le combat n’est pas terminé')
   if (final.status === 'lost') return { ...run, phase: 'lost', endReason: final.endReason }
 
+  const levelUps: LevelUp[] = []
   const army = run.army.flatMap((piece) => {
     const survivor = final.pieces.find((candidate) => candidate.id === piece.id)
-    return survivor ? [{ id: piece.id, type: survivor.type, powers: survivor.powers }] : []
+    if (!survivor) return []
+    // Expérience : victoire et pièces abattues ; un niveau tous les XP_PER_LEVEL.
+    const from = piece.level ?? 1
+    let level = from
+    let xp = (piece.xp ?? 0) + XP_PER_VICTORY + XP_PER_KILL * survivor.kills
+    while (xp >= XP_PER_LEVEL && level < MAX_LEVEL) {
+      xp -= XP_PER_LEVEL
+      level += 1
+    }
+    if (level === MAX_LEVEL) xp = 0
+    if (level > from) levelUps.push({ id: piece.id, type: survivor.type, from, to: level })
+    return [{ id: piece.id, type: survivor.type, powers: survivor.powers, level, xp }]
   })
-  const cleared = { ...run, army, levelsCleared: run.levelsCleared + 1 }
+  const cleared = { ...run, army, levelUps, levelsCleared: run.levelsCleared + 1 }
   if (run.levelIndex + 1 >= run.levelCount) return { ...cleared, phase: 'won' }
 
   const rng = createRng(run.rngState)
@@ -155,7 +187,9 @@ export function applyReward(run: RunState, option: RewardOption, targetId?: stri
   let nextPieceNumber = run.nextPieceNumber
   if (option.kind === 'piece') {
     if (army.length >= MAX_ARMY) throw new Error('Armée complète')
-    army = [...army, withStartingPowers({ id: `a${nextPieceNumber}`, type: option.type, powers: [] })]
+    // Une recrue arrive au niveau moyen de l'armée (arrondi à l'inférieur).
+    const level = Math.max(1, Math.floor(army.reduce((sum, piece) => sum + (piece.level ?? 1), 0) / army.length))
+    army = [...army, withStartingPowers({ id: `a${nextPieceNumber}`, type: option.type, powers: [], level, xp: 0 })]
     nextPieceNumber += 1
   } else {
     const target = army.find((piece) => piece.id === targetId)

@@ -83,15 +83,16 @@ export interface Stats {
   readonly spd: number
 }
 
-/** Statistiques : valeurs de base du type, plus Vigueur (PV) et Force (ATQ). */
-export function statsFor(type: PieceType, powers: readonly PowerId[]): Stats {
+/** Statistiques : valeurs de base du type, gains de niveau, plus Vigueur (PV) et Force (ATQ). */
+export function statsFor(type: PieceType, powers: readonly PowerId[], level = 1): Stats {
   const base = PIECES[type]
+  const gained = Math.max(0, level - 1)
   return {
-    maxHp: base.hp + VIGOR_HP * powerCount(powers, 'vigor'),
-    atk: base.atk + STRENGTH_ATK * powerCount(powers, 'strength'),
-    def: base.def,
-    res: base.res,
-    spd: base.spd,
+    maxHp: base.hp + base.growth.hp * gained + VIGOR_HP * powerCount(powers, 'vigor'),
+    atk: base.atk + base.growth.atk * gained + STRENGTH_ATK * powerCount(powers, 'strength'),
+    def: base.def + base.growth.def * gained,
+    res: base.res + base.growth.res * gained,
+    spd: base.spd + base.growth.spd * gained,
   }
 }
 

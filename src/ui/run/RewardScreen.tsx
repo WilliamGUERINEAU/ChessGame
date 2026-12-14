@@ -40,6 +40,16 @@ export function RewardScreen({ run, nextLevel, onConfirm, onAbandon }: RewardScr
         <h1>{t('run.rewardTitle')}</h1>
       </header>
       <p className="muted">{t('run.rewardSubtitle', { number: run.levelsCleared, total: run.levelCount })}</p>
+      {run.levelUps && run.levelUps.length > 0 && (
+        <section className="unlocks">
+          <h2>{t('run.levelUpTitle')}</h2>
+          <ul className="unlock-list">
+            {run.levelUps.map((up) => (
+              <li key={up.id}>{t('run.levelUp', { piece: t(`pieces.${up.type}`), from: up.from, to: up.to })}</li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <LevelPreview level={nextLevel} />
 

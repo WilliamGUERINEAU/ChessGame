@@ -85,7 +85,7 @@ export function resolveAction(state: GameState, action: Action): ActionResult {
 }
 
 type PiecePatch = Partial<
-  Pick<Piece, 'pos' | 'hp' | 'maxHp' | 'atk' | 'def' | 'res' | 'spd' | 'hasMoved' | 'type' | 'powers' | 'shieldActive'>
+  Pick<Piece, 'pos' | 'hp' | 'maxHp' | 'atk' | 'def' | 'res' | 'spd' | 'kills' | 'hasMoved' | 'type' | 'powers' | 'shieldActive'>
 >
 
 /** Dégâts d'une pièce repoussée contre un obstacle. */
@@ -236,6 +236,8 @@ class TurnBuilder {
     if (targetHp === 0) {
       this.pieces = this.pieces.filter((piece) => piece.id !== target.id)
       this.events.push({ type: 'capture', pieceId: target.id, byId: striker.id })
+      const killer = this.find(striker.id)
+      if (killer) this.update(killer.id, { kills: killer.kills + 1 })
     } else {
       this.update(target.id, { hp: targetHp })
     }
@@ -294,7 +296,7 @@ class TurnBuilder {
     const forward = DIRECTION_VECTORS[this.state.forward[piece.side]]
     if (!isLastRow(this.state.board, piece.pos, forward)) return
     const powers = piece.powers.filter((power) => power !== 'promotion')
-    const { maxHp, atk, def, res, spd } = statsFor('queen', powers)
+    const { maxHp, atk, def, res, spd } = statsFor('queen', powers, piece.level)
     // Les PV montent d'autant que le maximum : une blessure reste une blessure.
     const hp = Math.min(maxHp, piece.hp + Math.max(0, maxHp - piece.maxHp))
     this.update(pieceId, { type: 'queen', powers, maxHp, atk, def, res, spd, hp })

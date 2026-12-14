@@ -77,7 +77,7 @@ export function battleDefinition(level: LevelContent, run: RunState, placement: 
   const army: UnitSpec[] = run.army.map((piece) => {
     const at = placement[piece.id]
     if (!at) throw new Error(`Pièce non placée : ${piece.id}`)
-    return { type: piece.type, side: 'player', at, id: piece.id, powers: piece.powers }
+    return { type: piece.type, side: 'player', at, id: piece.id, powers: piece.powers, level: piece.level ?? 1 }
   })
   return {
     ...level.definition,

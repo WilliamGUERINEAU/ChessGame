@@ -138,7 +138,9 @@ function generateLevel(rng: Rng, index: number, goal: GeneratedGoal): GeneratedL
 function tryLevel(rng: Rng, index: number, slot: Slot, goal: GeneratedGoal): GeneratedLevel | null {
   const { terrain, theme } = generateTerrain(rng, goal)
   const board = parseBoard(terrain)
-  const army = SAMPLE_ARMIES[index]
+  // Les ennemis gagnent des niveaux au fil du run, au rythme de l'armée du joueur.
+  const level = levelForStage(index)
+  const army = SAMPLE_ARMIES[index].map((unit) => ({ ...unit, level }))
 
   const occupied = new Set([...ZONE_KEYS])
   const place = (type: PieceType, rows: readonly number[], columns?: readonly number[]): UnitSpec | null => {
@@ -148,7 +150,7 @@ function tryLevel(rng: Rng, index: number, slot: Slot, goal: GeneratedGoal): Gen
     if (candidates.length === 0) return null
     const at = rng.pick(candidates)
     occupied.add(posKey(at))
-    return withStartingPowers<UnitSpec>({ type, side: 'enemy', at })
+    return withStartingPowers<UnitSpec>({ type, side: 'enemy', at, level })
   }
 
   // Survie : autant d'ennemis au départ, puis les renforts. Interception : coureurs un peu plus forts.
@@ -190,7 +192,7 @@ function tryLevel(rng: Rng, index: number, slot: Slot, goal: GeneratedGoal): Gen
     enemies.push(placed)
   }
 
-  const reinforcements = goal === 'survive' ? survivalWaves(rng, board, occupied, index) : []
+  const reinforcements = goal === 'survive' ? survivalWaves(rng, board, occupied, index, level) : []
   if (goal === 'survive' && reinforcements.length === 0) return null
 
   const goalDefinition: GoalDefinition =
@@ -242,6 +244,11 @@ function tryLevel(rng: Rng, index: number, slot: Slot, goal: GeneratedGoal): Gen
 /** Statistiques de la cible d'un niveau de capture (une Tour renforcée). */
 export const CAPTURE_TARGET = { id: 'target', hp: 24, maxHp: 24, res: 5 } as const
 
+/** Niveau des unités (ennemis et armée type) à chaque étape du run : 1, 1, 2, 2, 3, 4. */
+export function levelForStage(index: number): number {
+  return 1 + Math.floor(index * 0.6)
+}
+
 /** Nombre de noms par thème dans les traductions (`gen.names.<thème>.<n>`). */
 export const NAMES_PER_THEME = 6
 
@@ -270,6 +277,7 @@ function survivalWaves(
   board: ReturnType<typeof parseBoard>,
   occupied: Set<string>,
   index: number,
+  level: number,
 ): { round: number; units: UnitSpec[] }[] {
   // Les renforts sont des Cavaliers, des Tours, des Dames ou des Pions : jamais en forêt pour les Cavaliers.
   const free = (p: Pos) => standableFor(board, p, { type: 'knight' }) && !occupied.has(posKey(p))
@@ -290,13 +298,13 @@ function survivalWaves(
   return [
     {
       round: 2,
-      units: [left, right].map((at) => ({ type: 'knight', side: 'enemy', at })),
+      units: [left, right].map((at) => ({ type: 'knight', side: 'enemy', at, level })),
     },
     {
       round: 3,
       units: [
-        { type: index >= 3 ? 'queen' : 'rook', side: 'enemy', at: heavy },
-        ...pawns.flatMap((at) => (at ? [withStartingPowers({ type: 'pawn' as const, side: 'enemy' as const, at })] : [])),
+        { type: index >= 3 ? 'queen' : 'rook', side: 'enemy', at: heavy, level },
+        ...pawns.flatMap((at) => (at ? [withStartingPowers({ type: 'pawn' as const, side: 'enemy' as const, at, level })] : [])),
       ],
     },
   ]

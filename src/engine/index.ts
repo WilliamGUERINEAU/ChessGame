@@ -64,6 +64,7 @@ export {
   PIECE_LETTERS,
   PIECES,
   ARMORED_RANGE,
+  MAX_LEVEL,
   type Movement,
   type MoveType,
   type Piece,

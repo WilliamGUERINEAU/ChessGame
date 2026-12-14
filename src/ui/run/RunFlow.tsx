@@ -49,7 +49,7 @@ export function RunFlow({ classId, seed, onExit, onNewRun, resume, daily }: RunF
   // Sauvegarde automatique ; un run terminé n'est plus à reprendre.
   useEffect(() => {
     if (run.phase === 'won' || run.phase === 'lost') clearRun()
-    else saveRun({ version: 2, run, placement, battle: run.phase === 'battle' ? battle : null })
+    else saveRun({ version: 3, run, placement, battle: run.phase === 'battle' ? battle : null })
   }, [run, placement, battle])
 
   const onProgress = useCallback((state: GameState, plies: number) => {

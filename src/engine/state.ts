@@ -8,7 +8,7 @@ import {
   type GoalDefinition,
   type Status,
 } from './goals/goals'
-import { PIECE_LETTERS, type Piece, type PieceType, type Side } from './pieces/pieces'
+import { MAX_LEVEL, PIECE_LETTERS, type Piece, type PieceType, type Side } from './pieces/pieces'
 import { statsFor, type PowerId } from './powers/powers'
 
 /** Une unité à placer au début d'un niveau. */
@@ -26,6 +26,8 @@ export interface UnitSpec {
   readonly maxHp?: number
   /** Attaque (par défaut : base du type + Force). */
   readonly atk?: number
+  /** Niveau (1 par défaut) : les statistiques de base en tiennent compte. */
+  readonly level?: number
   /** Défense, résistance, vitesse (par défaut : base du type). */
   readonly def?: number
   readonly res?: number
@@ -127,7 +129,9 @@ export function createLevel(def: LevelDefinition): GameState {
     usedIds.add(id)
 
     const powers = unit.powers ?? []
-    const stats = statsFor(unit.type, powers)
+    const level = unit.level ?? 1
+    if (!Number.isInteger(level) || level < 1 || level > MAX_LEVEL) throw new Error(`Niveau invalide pour ${id} : ${level}`)
+    const stats = statsFor(unit.type, powers, level)
     const maxHp = unit.maxHp ?? unit.hp ?? stats.maxHp
     const hp = unit.hp ?? maxHp
     const atk = unit.atk ?? stats.atk
@@ -152,6 +156,8 @@ export function createLevel(def: LevelDefinition): GameState {
       def,
       res,
       spd,
+      level,
+      kills: 0,
       hasMoved: false,
       powers,
       shieldActive: powers.includes('shield'),

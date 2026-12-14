@@ -1152,3 +1152,69 @@ button.army-item.is-selected {
   filter: grayscale(1);
   opacity: 0.55;
 }
+
+/* Fiche de statistiques */
+.unit-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.9rem;
+}
+
+.unit-stats-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.unit-level {
+  font-weight: 700;
+}
+
+.weapon-chip,
+.move-chip {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.weapon-chip--sword {
+  background: #b3261e;
+}
+
+.weapon-chip--axe {
+  background: #2e7d32;
+}
+
+.weapon-chip--lance {
+  background: #1f5bc4;
+}
+
+.weapon-chip--magic {
+  background: #5b6275;
+}
+
+.move-chip {
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+
+.unit-xp {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.unit-stats-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  color: var(--text-muted);
+}
+
+.unit-stats-grid strong {
+  color: var(--text);
+}

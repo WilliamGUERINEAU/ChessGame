@@ -301,7 +301,9 @@
     "previewReinforcements_other": "+ {{count}} renforts en cours de route",
     "previewTerrains": "Terrains : {{terrains}}",
     "previewNoTerrain": "Terrain dégagé",
-    "dailyLabel": "Run du jour du {{date}}"
+    "dailyLabel": "Run du jour du {{date}}",
+    "levelUpTitle": "Montées de niveau",
+    "levelUp": "{{piece}} : niveau {{from}} → {{to}}"
   },
   "unlock": {
     "title": "Débloqué !",
@@ -360,5 +362,26 @@
     "reinforcements_other": "{{count}} renforts en route.",
     "terrains": "Terrains : {{terrains}}.",
     "open": "Terrain dégagé."
+  },
+  "stats": {
+    "level": "Niv. {{level}}",
+    "xp": "{{xp}} / 100 XP",
+    "hp": "PV",
+    "atk": "ATQ",
+    "def": "DÉF",
+    "res": "RÉS",
+    "spd": "VIT"
+  },
+  "weapons": {
+    "sword": "Épée",
+    "axe": "Hache",
+    "lance": "Lance",
+    "magic": "Magie"
+  },
+  "moveTypes": {
+    "infantry": "Fantassin",
+    "cavalry": "Cavalerie",
+    "flying": "Volant",
+    "armored": "Cuirassé"
   }
 }

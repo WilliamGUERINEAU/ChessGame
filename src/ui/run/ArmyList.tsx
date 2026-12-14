@@ -3,6 +3,7 @@ import { statsFor } from '../../engine'
 import type { ArmyPiece } from '../../run/run'
 import { PieceGlyph } from '../board/PieceGlyph'
 import { powerNames } from '../powers'
+import { UnitStats } from '../UnitStats'
 
 export interface ArmyListProps {
   readonly army: readonly ArmyPiece[]
@@ -19,7 +20,8 @@ export function ArmyList({ army, heroId, selectedId = null, isEnabled, onSelect 
   return (
     <ul className="army-list">
       {army.map((piece) => {
-        const { maxHp, atk } = statsFor(piece.type, piece.powers)
+        const level = piece.level ?? 1
+        const stats = statsFor(piece.type, piece.powers, level)
         const powers = powerNames(piece.powers, t)
         const content = (
           <>
@@ -31,9 +33,7 @@ export function ArmyList({ army, heroId, selectedId = null, isEnabled, onSelect 
                 {t(`pieces.${piece.type}`)}
                 {piece.id === heroId && <span className="tag tag-hero">{t('game.hero')}</span>}
               </span>
-              <span className="army-stats">
-                {t('game.hp')} {maxHp} · {t('game.atk')} {atk}
-              </span>
+              <UnitStats type={piece.type} level={level} hp={stats.maxHp} {...stats} xp={piece.xp ?? 0} />
               <span className="army-powers">{powers.length > 0 ? powers.join(', ') : t('run.noPowers')}</span>
             </span>
           </>

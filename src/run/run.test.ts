@@ -5,6 +5,7 @@ import { DEMO_LEVELS } from '../content/levels'
 import { CLASS_IDS, CLASSES } from './classes'
 import { autoDeploy, battleDefinition, movePlacement, playerForward } from './deploy'
 import {
+  XP_PER_VICTORY,
   applyReward,
   beginBattle,
   drawRewards,
@@ -143,7 +144,7 @@ describe('fin de combat', () => {
       status: 'won',
       endReason: 'allEliminated',
     }
-    expect(finishBattle(run, promoted).army[1]).toEqual({ id: 'a2', type: 'queen', powers: ['vigor'] })
+    expect(finishBattle(run, promoted).army[1]).toMatchObject({ id: 'a2', type: 'queen', powers: ['vigor'] })
   })
 
   it('le dernier niveau gagné termine le run par une victoire', () => {
@@ -196,7 +197,7 @@ describe('récompenses', () => {
   it('une nouvelle pièce rejoint l’armée avec un nouvel identifiant', () => {
     const run: RunState = { ...startRun('sovereign', 1, LEVELS.length), phase: 'reward', rewardOptions: [{ kind: 'piece', type: 'bishop' }] }
     const after = applyReward(run, { kind: 'piece', type: 'bishop' })
-    expect(after.army.at(-1)).toEqual({ id: 'a3', type: 'bishop', powers: [] })
+    expect(after.army.at(-1)).toEqual({ id: 'a3', type: 'bishop', powers: [], level: 1, xp: 0 })
     expect(after.phase).toBe('deploy')
     expect(after.levelIndex).toBe(1)
   })
@@ -204,7 +205,7 @@ describe('récompenses', () => {
   it('un Pion gagné en récompense naît avec Promotion, qui n’est alors plus proposée', () => {
     const run: RunState = { ...startRun('sovereign', 1, LEVELS.length), phase: 'reward', rewardOptions: [{ kind: 'piece', type: 'pawn' }] }
     const after = applyReward(run, { kind: 'piece', type: 'pawn' })
-    expect(after.army.at(-1)).toEqual({ id: 'a3', type: 'pawn', powers: ['promotion'] })
+    expect(after.army.at(-1)).toEqual({ id: 'a3', type: 'pawn', powers: ['promotion'], level: 1, xp: 0 })
     for (let seed = 1; seed <= 30; seed++) {
       expect(drawRewards(after.army, createRng(seed))).not.toContainEqual({ kind: 'power', power: 'promotion' })
     }
@@ -257,4 +258,34 @@ describe('runs complets simulés', () => {
     },
     60_000,
   )
+})
+
+describe('expérience et niveaux', () => {
+  it('les survivants gagnent de l’expérience (victoire et pièces abattues) et montent de niveau', () => {
+    const run = beginBattle({
+      ...startRun('sovereign', 1, LEVELS.length),
+      army: [
+        { id: 'a1', type: 'king', powers: ['riposte'], level: 1, xp: 60 },
+        { id: 'a2', type: 'rook', powers: [], level: 2, xp: 0 },
+      ],
+    })
+    const state = deployedBattle(run)
+    const ended: GameState = {
+      ...state,
+      pieces: state.pieces.map((piece) => (piece.id === 'a1' ? { ...piece, kills: 1 } : piece)),
+      status: 'won',
+      endReason: 'allEliminated',
+    }
+    const after = finishBattle(run, ended)
+    // Roi : 60 + 30 (victoire) + 20 (une pièce abattue) = 110 → niveau 2, 10 XP.
+    expect(after.army[0]).toMatchObject({ level: 2, xp: 10 })
+    expect(after.army[1]).toMatchObject({ level: 2, xp: XP_PER_VICTORY })
+    expect(after.levelUps).toEqual([{ id: 'a1', type: 'king', from: 1, to: 2 }])
+  })
+
+  it('le niveau augmente les statistiques en combat', () => {
+    const run = beginBattle({ ...startRun('sovereign', 1, LEVELS.length), army: [{ id: 'a1', type: 'king', powers: [], level: 3 }] })
+    expect(findPiece(deployedBattle(run), 'a1')).toMatchObject({ level: 3, ...statsFor('king', [], 3) })
+    expect(statsFor('king', [], 3).maxHp).toBeGreaterThan(statsFor('king', []).maxHp)
+  })
 })

@@ -12,6 +12,7 @@ import { enemyThreats, type Highlights, type LogEntry, type PieceLabel } from '.
 import { roundLimit, roundsBeforeTimeUp, TIME_WARNING_ROUNDS } from '../game/time'
 import { useGame, type BattleSetup } from '../game/useGame'
 import { powerNames } from '../powers'
+import { UnitStats } from '../UnitStats'
 import { isMuted, playCue, setMuted } from '../sound'
 
 /** Entraînement (armée fixe, on peut recommencer) ou combat d'un run. */
@@ -346,10 +347,8 @@ function PieceCard({ piece, isHero, isTarget }: { piece: Piece; isHero: boolean;
           {isHero && <span className="tag tag-hero">{t('game.hero')}</span>}
           {isTarget && <span className="tag tag-target">{t('game.target')}</span>}
         </h2>
-        <p>
-          {t('game.hp')} {piece.hp}/{piece.maxHp} · {t('game.atk')} {piece.atk}
-          {piece.shieldActive && ` · ${t('a11y.shield')}`}
-        </p>
+        <UnitStats {...piece} />
+        {piece.shieldActive && <p className="muted">{t('a11y.shield')}</p>}
         {powers.length > 0 && <p className="piece-card-powers">{powers.join(', ')}</p>}
       </div>
     </section>
