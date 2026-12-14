@@ -52,6 +52,8 @@ export interface GameModel {
   readonly plies: number
   /** Effets de la dernière action (capture animée, nombres flottants, son). */
   readonly effects: ActionEffects
+  /** Élan : pièce du joueur relancée par la dernière action. */
+  readonly bonusPieceId: string | null
 }
 
 type Message =
@@ -67,25 +69,29 @@ function initialModel(setup: BattleSetup): GameModel {
     hits: [],
     plies: setup.resume?.plies ?? 0,
     effects: NO_EFFECTS,
+    bonusPieceId: null,
   }
 }
 
 function reducer(model: GameModel, message: Message): GameModel {
   switch (message.type) {
     case 'select':
-      return { ...model, selection: message.selection }
+      return { ...model, selection: message.selection, bonusPieceId: null }
     case 'play': {
       // Une action calculée sur un état dépassé (ex. coup de l'IA arrivé trop tard) est ignorée.
       if (model.state !== message.from) return model
       const { state, events } = applyAction(model.state, message.action)
       const entries = logEntriesFor(model.state, events, model.plies * 100)
+      const momentum = events.find((event) => event.type === 'momentum')
+      const bonusPieceId =
+        momentum && momentum.type === 'momentum' && state.sideToMove === 'player' && state.status === 'ongoing'
+          ? momentum.pieceId
+          : null
       return {
         state,
         // Élan du joueur : la pièce qui rejoue est déjà sélectionnée.
-        selection:
-          state.bonusPieceId && state.sideToMove === 'player'
-            ? { kind: 'piece', pieceId: state.bonusPieceId }
-            : NO_SELECTION,
+        selection: bonusPieceId ? { kind: 'piece', pieceId: bonusPieceId } : NO_SELECTION,
+        bonusPieceId,
         log: [...entries.reverse(), ...model.log].slice(0, LOG_SIZE),
         lastMove: lastMoveOf(events),
         hits: events.flatMap((event) => (STRIKE_EVENTS.has(event.type) && 'targetId' in event ? [event.targetId] : [])),
@@ -101,8 +107,10 @@ export interface GameController {
   readonly highlights: Highlights
   /** L'IA ennemie est en train de jouer. */
   readonly thinking: boolean
-  /** Le joueur n'a aucune action possible et doit passer. */
+  /** Phase du joueur : aucune de ses unités restantes ne peut agir, il ne reste qu'à finir le tour. */
   readonly mustPass: boolean
+  /** Phase du joueur en cours : il peut finir son tour à tout moment. */
+  readonly canEndTurn: boolean
   /** Élan : pièce du joueur qui rejoue (il peut aussi terminer son tour). */
   readonly bonusPieceId: string | null
   readonly clickCell: (pos: Pos) => void
@@ -157,7 +165,8 @@ export function useGame(setup: BattleSetup): GameController {
     highlights: highlightsFor(state, selection),
     thinking,
     mustPass,
-    bonusPieceId: !thinking && state.status === 'ongoing' ? state.bonusPieceId : null,
+    canEndTurn: !thinking && state.status === 'ongoing' && state.sideToMove === 'player',
+    bonusPieceId: !thinking && state.status === 'ongoing' ? model.bonusPieceId : null,
     clickCell,
     pass,
   }

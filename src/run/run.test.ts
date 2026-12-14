@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyAction, createLevel, createRng, findPiece, posKey, type GameState } from '../engine'
+import { applyAction, createLevel, createRng, findPiece, posKey, statsFor, type GameState } from '../engine'
 import { chooseAction } from '../engine/ai/ai'
 import { DEMO_LEVELS } from '../content/levels'
 import { CLASS_IDS, CLASSES } from './classes'
@@ -44,10 +44,11 @@ describe('startRun et classes', () => {
     expect(run.phase).toBe('deploy')
   })
 
-  it('Chevalière : Cavalier héros à 4 PV et 2 ATK, avec Bouclier', () => {
+  it('Chevalière : Cavalier héros avec Vigueur et Bouclier', () => {
     const run = startRun('knightess', 1, LEVELS.length)
     const state = deployedBattle(beginBattle(run))
-    expect(findPiece(state, 'a1')).toMatchObject({ type: 'knight', hp: 4, maxHp: 4, atk: 2, shieldActive: true })
+    const stats = statsFor('knight', ['shield', 'vigor'])
+    expect(findPiece(state, 'a1')).toMatchObject({ type: 'knight', hp: stats.maxHp, ...stats, shieldActive: true })
     expect(run.army.map((piece) => piece.type)).toEqual(['knight', 'bishop'])
     expect(run.army).toHaveLength(1 + CLASSES.knightess.army.length)
   })
@@ -231,7 +232,7 @@ describe('runs complets simulés', () => {
       const level = LEVELS[run.levelIndex]
       run = beginBattle(run)
       let state = createLevel(battleDefinition(level, run, autoDeploy(run.army, run.heroId, level.deployment, playerForward(level))))
-      for (let ply = 0; ply < 200 && state.status === 'ongoing'; ply++) {
+      for (let ply = 0; ply < 800 && state.status === 'ongoing'; ply++) {
         const enemy = state.sideToMove === 'enemy'
         const action = chooseAction(state, { depth: enemy ? level.aiDepth : 3, aggression: enemy ? level.aiAggression : undefined, boldness: enemy ? level.aiBoldness : undefined, rng })
         state = applyAction(state, action).state

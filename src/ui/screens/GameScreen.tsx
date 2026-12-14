@@ -162,9 +162,13 @@ export function GameScreen({ levelName, levelNumber, setup, mode }: GameScreenPr
                 {t('game.threats')}
               </button>
             )}
-            {(game.mustPass || bonusPiece) && (
-              <button type="button" className="button-primary" onClick={game.pass}>
-                {bonusPiece ? t('game.endTurn') : t('game.pass')}
+            {game.canEndTurn && (
+              <button
+                type="button"
+                className={game.mustPass ? 'button-primary' : 'button-secondary'}
+                onClick={game.pass}
+              >
+                {t('game.endTurn')}
               </button>
             )}
           </section>

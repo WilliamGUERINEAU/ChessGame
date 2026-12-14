@@ -50,12 +50,14 @@ describe('Renforts', () => {
       level([unit('king', 'player', 0, 2, 'hero'), unit('rook', 'player', 4, 0, 'R'), unit('knight', 'enemy', 2, 2, 'n')]),
     )
     state = applyAction(state, move('hero', 0, 1)).state
+    state = applyAction(state, { kind: 'pass' }).state
     state = applyAction(state, move('n', 1, 0)).state
     expect(state.round).toBe(2)
     expect(findPiece(state, 'reinforcement')).toBeUndefined()
     expect(state.reinforcements).toHaveLength(1)
 
     state = applyAction(state, move('R', 4, 2)).state
+    state = applyAction(state, { kind: 'pass' }).state
     state = applyAction(state, move('n', 3, 1)).state
     expect(state.round).toBe(3)
     expect(findPiece(state, 'reinforcement')?.pos).toEqual({ x: 4, y: 0 })
@@ -63,11 +65,12 @@ describe('Renforts', () => {
 
   it('comptent comme des ennemis restants : pas de victoire tant qu’ils sont attendus', () => {
     let state = createLevel(
-      level([unit('king', 'player', 0, 2, 'hero'), unit('rook', 'player', 0, 0, 'R'), unit('pawn', 'enemy', 3, 0, 'p')]),
+      level([unit('king', 'player', 0, 2, 'hero'), unit('rook', 'player', 0, 0, 'R'), { ...unit('pawn', 'enemy', 3, 0, 'p'), hp: 1 }]),
     )
     state = applyAction(state, { kind: 'attack', pieceId: 'R', target: { x: 3, y: 0 } }).state
     expect(findPiece(state, 'p')).toBeUndefined()
     expect(state.status).toBe('ongoing')
+    state = applyAction(state, { kind: 'pass' }).state
     // L'ennemi, sans pièce, passe : les renforts arrivent.
     state = applyAction(state, { kind: 'pass' }).state
     expect(state.status).toBe('ongoing')

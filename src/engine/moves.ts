@@ -1,7 +1,7 @@
 import { isStandable, terrainAt, TERRAIN_RULES } from './board/board'
-import { survivedApproach, wouldKill } from './combat/combat'
+import { moveTypeOf, standableFor, survivedApproach, wouldKill } from './combat/combat'
 import { add, DIRECTION_VECTORS, perpendiculars, samePos, type Pos, type Vec } from './geometry'
-import { PIECES, type Piece } from './pieces/pieces'
+import { ARMORED_RANGE, PIECES, type Piece } from './pieces/pieces'
 import { hasPower, REACH_BONUS } from './powers/powers'
 import { findPiece, pieceAt, type GameState } from './state'
 
@@ -23,27 +23,28 @@ export type Action =
   | { readonly kind: 'pass' }
 
 /**
- * Actions possibles du camp qui joue : `[pass]` s'il est bloqué, `[]` si la partie est finie.
- * Pendant un Élan, seule la pièce qui rejoue peut agir, et `pass` termine le tour.
+ * Actions possibles du camp qui joue : celles de ses unités qui n'ont pas encore agi
+ * pendant la phase, puis `pass` (finir la phase : les unités restantes attendent).
+ * `[]` si la partie est finie.
  */
 export function legalActions(state: GameState): Action[] {
   if (state.status !== 'ongoing') return []
-  if (state.bonusPieceId) {
-    const bonus = findPiece(state, state.bonusPieceId)
-    return [...(bonus ? actionsFrom(state, bonus) : []), { kind: 'pass' }]
-  }
   const actions = state.pieces
-    .filter((piece) => piece.side === state.sideToMove)
+    .filter((piece) => piece.side === state.sideToMove && !state.acted.includes(piece.id))
     .flatMap((piece) => actionsFrom(state, piece))
-  return actions.length > 0 ? actions : [{ kind: 'pass' }]
+  return [...actions, { kind: 'pass' }]
 }
 
-/** Actions d'une pièce ; vide si la partie est finie ou si ce n'est pas à son camp de jouer. */
-export function pieceActions(state: GameState, pieceId: string): Action[] {
+/** Une unité du camp qui joue peut-elle encore agir pendant cette phase ? */
+export function canStillAct(state: GameState, pieceId: string): boolean {
   const piece = findPiece(state, pieceId)
-  if (!piece || state.status !== 'ongoing' || piece.side !== state.sideToMove) return []
-  if (state.bonusPieceId && state.bonusPieceId !== pieceId) return []
-  return actionsFrom(state, piece)
+  return !!piece && state.status === 'ongoing' && piece.side === state.sideToMove && !state.acted.includes(pieceId)
+}
+
+/** Actions d'une pièce ; vide si la partie est finie, si ce n'est pas à son camp ou si elle a déjà agi. */
+export function pieceActions(state: GameState, pieceId: string): Action[] {
+  if (!canStillAct(state, pieceId)) return []
+  return actionsFrom(state, findPiece(state, pieceId) as Piece)
 }
 
 /** Pièces adverses qu'une pièce pourrait attaquer depuis sa case (quel que soit le camp qui joue). */
@@ -110,9 +111,9 @@ function reach(state: GameState, piece: Piece): Reach {
   const movement = PIECES[piece.type].movement
   switch (movement.kind) {
     case 'slide': {
-      // Allonge : le Roi va plus loin.
+      // Allonge : le Roi va plus loin. Cuirassé : glissades courtes.
       const range = movement.range + (piece.type === 'king' && hasPower(piece, 'reach') ? REACH_BONUS : 0)
-      return slideReach(state, piece, movement.vectors, range)
+      return slideReach(state, piece, movement.vectors, moveTypeOf(piece) === 'armored' ? Math.min(range, ARMORED_RANGE) : range)
     }
     case 'leap':
       return leapReach(state, piece, movement.vectors)
@@ -130,7 +131,8 @@ function reach(state: GameState, piece: Piece): Reach {
 function slideReach(state: GameState, piece: Piece, vectors: readonly Vec[], range: number): Reach {
   const moves: Pos[] = []
   const targets: Piece[] = []
-  const forester = hasPower(piece, 'forester')
+  // Un volant n'est pas arrêté par la forêt (comme avec Forestier) et survole l'eau.
+  const forester = hasPower(piece, 'forester') || moveTypeOf(piece) === 'flying'
   const piercing = hasPower(piece, 'piercing')
   for (const v of vectors) {
     let current = piece.pos
@@ -138,7 +140,7 @@ function slideReach(state: GameState, piece: Piece, vectors: readonly Vec[], ran
     for (let step = 1; step <= range; step++) {
       const next = add(current, v)
       const terrain = terrainAt(state.board, next)
-      if (terrain === null || !TERRAIN_RULES[terrain].standable) break
+      if (terrain === null || !standableFor(state.board, next, piece)) break
       const stops = TERRAIN_RULES[terrain].stopsSlide && !forester
       const occupant = pieceAt(state, next)
       if (occupant) {
@@ -168,7 +170,8 @@ function leapReach(state: GameState, piece: Piece, vectors: readonly Vec[]): Rea
   const targets: Piece[] = []
   for (const v of vectors) {
     const landing = add(piece.pos, v)
-    if (!isStandable(state.board, landing)) continue
+    // Cavalerie : jamais dans la forêt.
+    if (!standableFor(state.board, landing, piece)) continue
     const occupant = pieceAt(state, landing)
     if (!occupant) moves.push(landing)
     else if (occupant.side !== piece.side) targets.push(occupant)

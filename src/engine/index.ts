@@ -25,10 +25,18 @@ export {
   type TerrainRules,
 } from './board/board'
 export {
-  attackDamage,
   damageTaken,
+  DOUBLE_ATTACK_SPEED,
   landingOptions,
+  moveTypeOf,
+  standableFor,
+  strikeCount,
+  strikeDamage,
   survivedApproach,
+  TRIANGLE_RATE,
+  triangleBonus,
+  triangleEdge,
+  weaponOf,
   wouldKill,
   type SurvivedApproach,
 } from './combat/combat'
@@ -55,11 +63,14 @@ export {
   opponent,
   PIECE_LETTERS,
   PIECES,
+  ARMORED_RANGE,
   type Movement,
+  type MoveType,
   type Piece,
   type PieceDefinition,
   type PieceType,
   type Side,
+  type Weapon,
 } from './pieces/pieces'
 export {
   canReceive,

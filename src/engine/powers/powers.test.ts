@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { applyAction } from '../apply'
+import { applyAction, CRUSH_DAMAGE } from '../apply'
 import { chooseAction } from '../ai/ai'
 import { legalActions } from '../moves'
 import type { Pos } from '../geometry'
 import type { Action } from '../moves'
 import { PIECES } from '../pieces/pieces'
 import { findPiece } from '../state'
-import { attackKeys, attacksOn, idAt, moveKeys, testLevel, where } from '../testing'
-import { canReceive, powerCount, statsFor, type PowerId } from './powers'
+import { attackKeys, attacksOn, CLASSIC_STATS, CLASSIC_VIGOR, idAt, moveKeys, testLevel, where } from '../testing'
+import { canReceive, powerCount, statsFor, STRENGTH_ATK, VIGOR_HP, type PowerId } from './powers'
 
 const move = (pieceId: string, x: number, y: number): Action => ({ kind: 'move', pieceId, to: { x, y } })
 const attack = (pieceId: string, x: number, y: number, landing?: Pos): Action =>
@@ -17,18 +17,21 @@ const attack = (pieceId: string, x: number, y: number, landing?: Pos): Action =>
 const powers = (...list: PowerId[]) => ({ powers: list })
 
 describe('statistiques et règles d’attribution', () => {
-  it('Vigueur (+2 PV chacune) et Force s’ajoutent aux valeurs de base', () => {
+  it('Vigueur (+3 PV chacune) et Force (+2 ATQ) s’ajoutent aux valeurs de base', () => {
     expect(statsFor('rook', ['vigor', 'vigor', 'strength'])).toEqual({
-      maxHp: PIECES.rook.hp + 4,
-      atk: PIECES.rook.atk + 1,
+      maxHp: PIECES.rook.hp + 2 * VIGOR_HP,
+      atk: PIECES.rook.atk + STRENGTH_ATK,
+      def: PIECES.rook.def,
+      res: PIECES.rook.res,
+      spd: PIECES.rook.spd,
     })
   })
 
   it('les pièces créées avec des pouvoirs en tiennent compte', () => {
     const state = testLevel({ terrain: ['...'], units: ['R.p'], stats: { '0,0': powers('vigor', 'shield') } })
     expect(findPiece(state, idAt(state, 0, 0))).toMatchObject({
-      maxHp: PIECES.rook.hp + 2,
-      hp: PIECES.rook.hp + 2,
+      maxHp: CLASSIC_STATS.rook.hp + CLASSIC_VIGOR,
+      hp: CLASSIC_STATS.rook.hp + CLASSIC_VIGOR,
       shieldActive: true,
       powers: ['vigor', 'shield'],
     })
@@ -106,11 +109,12 @@ describe('Bouclier', () => {
     const target = idAt(state, 3, 0)
     const first = applyAction(state, attack(rook, 3, 0))
     expect(first.events).toContainEqual({ type: 'shieldBlock', pieceId: target })
-    expect(findPiece(first.state, target)).toMatchObject({ hp: PIECES.rook.hp, shieldActive: false })
-    state = applyAction(first.state, move(idAt(first.state, 3, 1), 2, 1)).state
+    expect(findPiece(first.state, target)).toMatchObject({ hp: CLASSIC_STATS.rook.hp, shieldActive: false })
+    // Seule unité du joueur, la Tour a agi : phase ennemie ; le Roi ennemi bouge, la Tour ennemie attend.
+    state = applyAction(applyAction(first.state, move(idAt(first.state, 3, 1), 2, 1)).state, { kind: 'pass' }).state
     // La Tour s'est arrêtée devant la cible (2,0) : nouvelle attaque, adjacente cette fois.
     const second = applyAction(state, attack(rook, 3, 0, { x: 2, y: 0 }))
-    expect(findPiece(second.state, target)?.hp).toBe(PIECES.rook.hp - PIECES.rook.atk)
+    expect(findPiece(second.state, target)?.hp).toBe(CLASSIC_STATS.rook.hp - CLASSIC_STATS.rook.atk)
   })
 
   it('une cible protégée survit forcément : il faut choisir où atterrir', () => {
@@ -125,7 +129,7 @@ describe('Riposte', () => {
     const rook = idAt(state, 0, 0)
     const { state: after, events } = applyAction(state, attack(rook, 3, 0))
     expect(events.map((event) => event.type)).toEqual(['attack', 'move', 'riposte'])
-    expect(findPiece(after, rook)?.hp).toBe(PIECES.rook.hp - PIECES.rook.atk)
+    expect(findPiece(after, rook)?.hp).toBe(CLASSIC_STATS.rook.hp - CLASSIC_STATS.rook.atk)
   })
 
   it('peut tuer l’attaquant, y compris le héros', () => {
@@ -153,7 +157,7 @@ describe('Riposte', () => {
     })
     const rook = idAt(state, 0, 0)
     const after = applyAction(state, attack(rook, 3, 0)).state
-    expect(findPiece(after, rook)).toMatchObject({ hp: PIECES.rook.hp, shieldActive: false })
+    expect(findPiece(after, rook)).toMatchObject({ hp: CLASSIC_STATS.rook.hp, shieldActive: false })
   })
 })
 
@@ -163,13 +167,9 @@ describe('Promotion', () => {
     const pawn = idAt(state, 1, 1)
     const { state: after, events } = applyAction(state, move(pawn, 1, 0))
     expect(events).toContainEqual({ type: 'promote', pieceId: pawn })
-    expect(findPiece(after, pawn)).toMatchObject({
-      type: 'queen',
-      powers: ['vigor'],
-      maxHp: PIECES.queen.hp + 2,
-      hp: PIECES.queen.hp + 2,
-      atk: PIECES.queen.atk,
-    })
+    // La Dame prend les statistiques de son type (Vigueur comprise).
+    const queen = statsFor('queen', ['vigor'])
+    expect(findPiece(after, pawn)).toMatchObject({ type: 'queen', powers: ['vigor'], ...queen, hp: queen.maxHp })
   })
 
   it('garde ses blessures en devenant Dame', () => {
@@ -180,8 +180,9 @@ describe('Promotion', () => {
     })
     const pawn = idAt(state, 1, 1)
     const after = applyAction(state, move(pawn, 1, 0)).state
-    // PV max 2 → 3 (Dame) : les PV passent de 1 à 2.
-    expect(findPiece(after, pawn)).toMatchObject({ type: 'queen', hp: 2, maxHp: 3 })
+    // PV max 2 → celui d'une Dame : les PV montent d'autant, la blessure (1 PV de moins) reste.
+    const maxHp = statsFor('queen', []).maxHp
+    expect(findPiece(after, pawn)).toMatchObject({ type: 'queen', hp: maxHp - 1, maxHp })
   })
 
   it('aussi après une attaque en diagonale qui l’amène sur la dernière rangée', () => {
@@ -202,10 +203,10 @@ describe('Promotion', () => {
 
 describe('Perçage', () => {
   it('la glissade traverse la première pièce alliée, sans pouvoir s’y arrêter', () => {
-    const state = testLevel({ terrain: ['.....'], units: ['RP..p'], stats: { '0,0': powers('piercing') } })
+    const state = testLevel({ terrain: ['....'], units: ['RP.p'], stats: { '0,0': powers('piercing') } })
     const rook = idAt(state, 0, 0)
-    expect(moveKeys(state, rook)).toEqual(['2,0', '3,0'])
-    expect(attackKeys(state, rook)).toEqual(['4,0'])
+    expect(moveKeys(state, rook)).toEqual(['2,0'])
+    expect(attackKeys(state, rook)).toEqual(['3,0'])
   })
 
   it('une deuxième pièce alliée bloque', () => {
@@ -251,33 +252,34 @@ describe('Élan', () => {
   const level = () =>
     testLevel({ terrain: ['.....', '.....', '.....'], units: ['R.p.p', '', '....p'], stats: { '0,0': powers('momentum') } })
 
-  it('après une capture, la même pièce rejoue, et elle seule', () => {
+  it('après une capture, la pièce peut agir de nouveau pendant la phase', () => {
     const state = level()
     const rook = idAt(state, 0, 0)
     const { state: after, events } = applyAction(state, attack(rook, 2, 0))
     expect(events).toContainEqual({ type: 'momentum', pieceId: rook })
     expect(after.sideToMove).toBe('player')
-    expect(after.bonusPieceId).toBe(rook)
+    expect(after.acted).not.toContain(rook)
+    expect(after.refreshed).toEqual([rook])
     expect(after.round).toBe(1)
     const pieces = new Set(legalActions(after).flatMap((a) => (a.kind === 'pass' ? [] : [a.pieceId])))
     expect([...pieces]).toEqual([rook])
     expect(legalActions(after)).toContainEqual({ kind: 'pass' })
   })
 
-  it('une seule action bonus par tour, puis la main passe à l’ennemi', () => {
+  it('une seule relance par phase, puis la main passe à l’ennemi', () => {
     const state = level()
     const rook = idAt(state, 0, 0)
-    let after = applyAction(state, attack(rook, 2, 0)).state
-    // Deuxième capture pendant l'Élan : pas de nouvel Élan.
+    const after = applyAction(state, attack(rook, 2, 0)).state
+    // Deuxième capture pendant la même phase : pas de nouvel Élan ; toutes les unités ont agi.
     const second = applyAction(after, attack(rook, 4, 0))
     expect(second.events.some((e) => e.type === 'capture')).toBe(true)
     expect(second.events.some((e) => e.type === 'momentum')).toBe(false)
-    after = second.state
-    expect(after.sideToMove).toBe('enemy')
-    expect(after.bonusPieceId).toBeNull()
+    expect(second.state.sideToMove).toBe('enemy')
+    expect(second.state.acted).toEqual([])
+    expect(second.state.refreshed).toEqual([])
   })
 
-  it('passer termine le tour sans compter comme un blocage', () => {
+  it('finir le tour après une action ne compte pas comme un blocage', () => {
     const after = applyAction(applyAction(level(), attack(idAt(level(), 0, 0), 2, 0)).state, { kind: 'pass' }).state
     expect(after.sideToMove).toBe('enemy')
     expect(after.consecutivePasses).toBe(0)
@@ -297,8 +299,8 @@ describe('Balayage', () => {
     expect(events).toContainEqual({ type: 'sweep', pieceId: queen, targetId: neighbour, damage: 3, targetHp: 0 })
     expect(findPiece(after, neighbour)).toBeUndefined()
     // Ni l'allié voisin, ni l'ennemi trop loin ne sont touchés.
-    expect(findPiece(after, idAt(state, 3, 1))?.hp).toBe(PIECES.pawn.hp)
-    expect(findPiece(after, idAt(state, 3, 2))?.hp).toBe(PIECES.king.hp)
+    expect(findPiece(after, idAt(state, 3, 1))?.hp).toBe(CLASSIC_STATS.pawn.hp)
+    expect(findPiece(after, idAt(state, 3, 2))?.hp).toBe(CLASSIC_STATS.king.hp)
   })
 })
 
@@ -311,16 +313,16 @@ describe('Repousser', () => {
     expect(where(after, target)).toBe('4,0')
   })
 
-  it('bloquée (bord, eau, pièce), elle prend 1 dégât de plus', () => {
+  it('bloquée (bord, eau, pièce), elle est écrasée', () => {
     const state = testLevel({
       terrain: ['....~'],
       units: ['R..r'],
-      stats: { '0,0': powers('knockback'), '3,0': { hp: 5, maxHp: 5 } },
+      stats: { '0,0': powers('knockback'), '3,0': { hp: 9, maxHp: 9 } },
     })
     const target = idAt(state, 3, 0)
     const { state: after, events } = applyAction(state, attack(idAt(state, 0, 0), 3, 0))
     expect(events.some((e) => e.type === 'crush')).toBe(true)
-    expect(findPiece(after, target)?.hp).toBe(5 - PIECES.rook.atk - 1)
+    expect(findPiece(after, target)?.hp).toBe(9 - CLASSIC_STATS.rook.atk - CRUSH_DAMAGE)
   })
 
   it('repoussée sur la glace, elle glisse', () => {

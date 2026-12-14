@@ -208,6 +208,7 @@ export function Board({
           <PieceView
             key={piece.id}
             piece={piece}
+            done={piece.side === state.sideToMove && state.acted.includes(piece.id)}
             isHero={piece.id === state.heroId}
             isTarget={piece.id === targetId}
             hitKey={hits.includes(piece.id) ? hitKey : null}
@@ -285,12 +286,14 @@ interface PieceViewProps {
   readonly isTarget: boolean
   /** Non nul quand la pièce vient d'être touchée ; change à chaque coup pour relancer l'effet. */
   readonly hitKey: number | null
+  /** A déjà agi pendant la phase en cours (dessinée en grisé). */
+  readonly done: boolean
 }
 
-function PieceView({ piece, isHero, isTarget, hitKey }: PieceViewProps) {
+function PieceView({ piece, isHero, isTarget, hitKey, done }: PieceViewProps) {
   return (
     <g
-      className={`piece piece--${piece.side}`}
+      className={`piece piece--${piece.side}${done ? ' piece--done' : ''}`}
       style={{ transform: `translate(${piece.pos.x * CELL}px, ${piece.pos.y * CELL}px)` }}
       data-piece={piece.id}
     >

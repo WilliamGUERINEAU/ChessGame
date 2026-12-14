@@ -27,7 +27,7 @@ export interface LevelContent {
 }
 
 /** Réglages par défaut de l'IA des niveaux, choisis d'après des parties IA contre IA. */
-export const DEFAULT_LEVEL_AI = { depth: 3, aggression: 1, boldness: 0.3 } as const
+export const DEFAULT_LEVEL_AI = { depth: 3, aggression: 1, boldness: 0.5 } as const
 
 interface LevelSpec {
   /** Plateau en texte : `.` sol, `f` forêt, `~` eau, `#` mur, `i` glace, espace = vide. */
@@ -40,7 +40,7 @@ interface LevelSpec {
   readonly goal: GoalDefinition
   readonly forward?: Readonly<Record<Side, Direction>>
   /** Statistiques particulières, par case « x,y ». */
-  readonly stats?: Readonly<Record<string, Partial<Pick<UnitSpec, 'id' | 'hp' | 'maxHp' | 'atk'>>>>
+  readonly stats?: Readonly<Record<string, Partial<Pick<UnitSpec, 'id' | 'hp' | 'maxHp' | 'atk' | 'def' | 'res' | 'spd'>>>>
   readonly aiDepth?: number
   readonly aiAggression?: number
   readonly aiBoldness?: number
@@ -241,6 +241,7 @@ export const DEMO_LEVELS: readonly LevelContent[] = [
     goal: { kind: 'survive', rounds: 5 },
     // Survie : l'ennemi fonce sur le héros, et des renforts surgissent sur les flancs.
     aiAggression: 2,
+    aiBoldness: 0.7,
     reinforcements: [
       { round: 2, units: ['', '', '', '', '', '', 'n.......n'] },
       { round: 3, units: ['....q....', '', '', '', '', '.p.....p.'] },
@@ -277,6 +278,6 @@ export const DEMO_LEVELS: readonly LevelContent[] = [
     goal: { kind: 'capture', target: { x: 1, y: 0 }, maxRounds: 12 },
     // Plus agressifs, les gardes délaissent la Gardienne et le niveau devient trivial.
     aiAggression: 0.5,
-    stats: { '1,0': { id: 'warden', hp: 5 } },
+    stats: { '1,0': { id: 'warden', hp: 24, res: 5 } },
   }),
 ]

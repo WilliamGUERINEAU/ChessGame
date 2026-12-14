@@ -186,7 +186,8 @@ describe('tours et actions illégales', () => {
     const enemy = idAt(state, 3, 0)
     expect(() => applyAction(state, move(enemy, 2, 0))).toThrow(IllegalActionError)
     expect(() => applyAction(state, move(rook, 3, 0))).toThrow(IllegalActionError)
-    expect(() => applyAction(state, { kind: 'pass' })).toThrow(IllegalActionError)
+    // Finir son tour est toujours permis.
+    expect(() => applyAction(state, { kind: 'pass' })).not.toThrow()
     expect(() => applyAction(state, attack(rook, 3, 0, { x: 2, y: 0 }))).toThrow(IllegalActionError)
   })
 

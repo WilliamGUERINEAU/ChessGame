@@ -2,8 +2,8 @@ import { PIECES, type PieceType } from '../pieces/pieces'
 
 /**
  * Pouvoirs qu'une pièce peut porter (récompenses, classes de héros).
- * - `vigor` Vigueur : +2 PV max (cumulable) ;
- * - `strength` Force : +1 ATK (cumulable 3 fois) ;
+ * - `vigor` Vigueur : +3 PV max (cumulable) ;
+ * - `strength` Force : +2 ATQ (cumulable 3 fois) ;
  * - `forester` Forestier : la forêt n'arrête pas ses glissades ;
  * - `skates` Patins : ne glisse pas sur la glace ;
  * - `reach` Allonge : Roi jusqu'à 3 cases, Pion deux cases de plus vers l'avant ;
@@ -61,7 +61,9 @@ export const POWERS: Readonly<Record<PowerId, PowerDefinition>> = {
 }
 
 /** PV max apportés par chaque exemplaire de Vigueur. */
-export const VIGOR_HP = 2
+export const VIGOR_HP = 3
+/** ATQ apportée par chaque exemplaire de Force. */
+export const STRENGTH_ATK = 2
 /** Cases supplémentaires apportées par l'Allonge. */
 export const REACH_BONUS = 2
 
@@ -73,11 +75,23 @@ export const powerCount = (powers: readonly PowerId[], id: PowerId): number =>
 export const hasPower = (piece: { readonly powers: readonly PowerId[] }, id: PowerId): boolean =>
   piece.powers.includes(id)
 
-/** PV max et attaque : valeurs de base du type, plus Vigueur (+2 PV chacune) et Force. */
-export function statsFor(type: PieceType, powers: readonly PowerId[]): { maxHp: number; atk: number } {
+export interface Stats {
+  readonly maxHp: number
+  readonly atk: number
+  readonly def: number
+  readonly res: number
+  readonly spd: number
+}
+
+/** Statistiques : valeurs de base du type, plus Vigueur (PV) et Force (ATQ). */
+export function statsFor(type: PieceType, powers: readonly PowerId[]): Stats {
+  const base = PIECES[type]
   return {
-    maxHp: PIECES[type].hp + VIGOR_HP * powerCount(powers, 'vigor'),
-    atk: PIECES[type].atk + powerCount(powers, 'strength'),
+    maxHp: base.hp + VIGOR_HP * powerCount(powers, 'vigor'),
+    atk: base.atk + STRENGTH_ATK * powerCount(powers, 'strength'),
+    def: base.def,
+    res: base.res,
+    spd: base.spd,
   }
 }
 

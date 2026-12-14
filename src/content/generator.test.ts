@@ -82,7 +82,7 @@ describe('générateur de niveaux', () => {
         for (const depth of [3, 4]) {
           let state = createLevel(level.definition)
           const rng = createRng(index * 7 + depth)
-          for (let ply = 0; ply < 120 && state.status === 'ongoing'; ply++) {
+          for (let ply = 0; ply < 600 && state.status === 'ongoing'; ply++) {
             const enemy = state.sideToMove === 'enemy'
             const action = chooseAction(
               state,

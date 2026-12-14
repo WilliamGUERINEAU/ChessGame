@@ -64,7 +64,10 @@ describe('interpretClick', () => {
   })
 
   it('ignore les clics pendant le tour de l’ennemi', () => {
-    const enemyTurn = applyAction(state, { kind: 'move', pieceId: rook, to: { x: 0, y: 1 } }).state
+    const enemyTurn = applyAction(applyAction(state, { kind: 'move', pieceId: rook, to: { x: 0, y: 1 } }).state, {
+      kind: 'pass',
+    }).state
+    expect(enemyTurn.sideToMove).toBe('enemy')
     expect(interpretClick(enemyTurn, NO_SELECTION, { x: 3, y: 2 })).toEqual({ kind: 'select', selection: NO_SELECTION })
   })
 })

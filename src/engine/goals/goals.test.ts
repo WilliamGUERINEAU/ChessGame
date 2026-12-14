@@ -51,6 +51,7 @@ describe('défaite : mort du héros', () => {
     const { state: after, events } = play(
       state,
       move(idAt(state, 0, 2), 0, 1),
+      PASS,
       attack(idAt(state, 1, 0), 1, 2),
     )
     expect(after.status).toBe('lost')
@@ -60,7 +61,7 @@ describe('défaite : mort du héros', () => {
 
   it('perdre une autre pièce ne termine pas le niveau', () => {
     const state = testLevel({ terrain: ['...', '...', '...'], units: ['.r.', '', 'KP.'] })
-    const after = play(state, move(idAt(state, 0, 2), 0, 1), attack(idAt(state, 1, 0), 1, 2)).state
+    const after = play(state, move(idAt(state, 0, 2), 0, 1), PASS, attack(idAt(state, 1, 0), 1, 2)).state
     expect(after.status).toBe('ongoing')
   })
 })

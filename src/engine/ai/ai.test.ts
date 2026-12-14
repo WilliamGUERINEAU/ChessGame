@@ -16,8 +16,10 @@ import {
 } from './ai'
 
 /** Fait jouer le joueur puis renvoie l'état où c'est à l'ennemi de choisir. */
+/** Joue l'action du joueur puis finit sa phase : c'est à l'ennemi. */
 function enemyToMove(state: GameState, playerAction: Action): GameState {
-  return applyAction(state, playerAction).state
+  const after = applyAction(state, playerAction).state
+  return after.sideToMove === 'player' && after.status === 'ongoing' ? applyAction(after, { kind: 'pass' }).state : after
 }
 
 describe('chooseAction', () => {
@@ -44,12 +46,12 @@ describe('chooseAction', () => {
   it('prend une pièce qui n’est pas défendue', () => {
     let state = testLevel({
       terrain: ['.....', '.....', '.....', '.....', '.....'],
-      units: ['r....', '', '', '....K', 'N....'],
+      units: ['r....', '', '', 'N....', '....K'],
     })
-    // Le joueur déplace son Roi ; le Cavalier (0,4) reste à portée de la Tour sans défense.
-    state = enemyToMove(state, { kind: 'move', pieceId: idAt(state, 4, 3), to: { x: 4, y: 2 } })
+    // Le joueur déplace son Roi ; le Cavalier (0,3) reste à portée de la Tour (cuirassée : 3 cases) sans défense.
+    state = enemyToMove(state, { kind: 'move', pieceId: idAt(state, 4, 4), to: { x: 4, y: 3 } })
     const action = chooseAction(state)
-    expect(action).toMatchObject({ kind: 'attack', target: { x: 0, y: 4 } })
+    expect(action).toMatchObject({ kind: 'attack', target: { x: 0, y: 3 } })
   })
 
   it('ne prend pas un pion défendu au prix de sa Dame', () => {
@@ -101,10 +103,13 @@ describe('chooseAction', () => {
 })
 
 describe('ennemis acculés', () => {
-  it('compte les actions sans combat et repart de zéro à chaque attaque', () => {
+  it('compte les phases sans combat et repart de zéro à chaque attaque', () => {
     let state = testLevel({ terrain: ['....', '....', '....'], units: ['...r', 'R...', '...K'], hero: { x: 3, y: 2 } })
     expect(state.quietPlies).toBe(0)
     state = applyAction(state, { kind: 'move', pieceId: idAt(state, 3, 2), to: { x: 2, y: 2 } }).state
+    // La phase du joueur continue (sa Tour n'a pas agi) : rien n'est encore compté.
+    expect(state.quietPlies).toBe(0)
+    state = applyAction(state, { kind: 'pass' }).state
     expect(state.quietPlies).toBe(1)
     state = applyAction(state, { kind: 'move', pieceId: idAt(state, 3, 0), to: { x: 3, y: 1 } }).state
     expect(state.quietPlies).toBe(2)
@@ -161,9 +166,9 @@ describe('IA en survie', () => {
   // En combat, il prend la Tour ; en survie, il frappe le héros.
   const position = (goal: 'eliminate' | 'survive') =>
     testLevel({
-      terrain: ['.....', '.....', '.....', '.....', '.....'],
-      units: ['p.r.R', '', 'p....', '', '..K..'],
-      hero: { x: 2, y: 4 },
+      terrain: ['.....', '.....', '.....', '.....'],
+      units: ['p.r.R', '', 'p....', '..K..'],
+      hero: { x: 2, y: 3 },
       goal: goal === 'survive' ? { kind: 'survive', rounds: 5 } : { kind: 'eliminate' },
       stats: { '2,0': { atk: 1 }, '4,0': { hp: 1 } },
       forward: { player: 'up', enemy: 'down' },
@@ -180,7 +185,7 @@ describe('IA en survie', () => {
   it('en survie, fonce sur le héros', () => {
     expect(chooseAction(enemyTurn(position('survive')), { depth: 2, aggression: 0 })).toMatchObject({
       kind: 'attack',
-      target: { x: 2, y: 4 },
+      target: { x: 2, y: 3 },
     })
   })
 })
@@ -218,11 +223,11 @@ describe('IA : dernier ennemi', () => {
   it('blessé et seul, il frappe le héros au lieu de fuir (sa mort ne lui fait plus peur)', () => {
     // La Tour ennemie (1 PV) peut frapper le Roi en ligne ; elle sera prise ensuite.
     const state = testLevel({
-      terrain: ['.....', '.....', '.....'],
-      units: ['K...r', '.....', 'R....'],
+      terrain: ['....', '....', '....'],
+      units: ['K..r', '....', 'R...'],
       hero: { x: 0, y: 0 },
       goal: { kind: 'eliminate', maxRounds: 20 },
-      stats: { '4,0': { hp: 1, maxHp: 3 } },
+      stats: { '3,0': { hp: 1, maxHp: 3 } },
     })
     const enemyTurn = { ...state, sideToMove: 'enemy' as const }
     expect(chooseAction(enemyTurn, { depth: 3, aggression: 1, boldness: 0.3 })).toMatchObject({
@@ -243,8 +248,8 @@ describe('IA : la cible garde son poste', () => {
     const ranked = rankActions({ ...state, sideToMove: 'enemy' }, { depth: 1 })
     const scoreTo = (x: number, y: number) =>
       ranked.find((entry) => entry.action.kind === 'move' && entry.action.to.x === x && entry.action.to.y === y)?.score
-    // Un pas près du poste vaut mieux qu'un grand écart (descendre au fond, filer au bord).
-    expect(scoreTo(3, 1)).toBeGreaterThan(scoreTo(3, 4) as number)
+    // Un pas près du poste vaut mieux qu'un grand écart (descendre loin, filer au bord).
+    expect(scoreTo(3, 1)).toBeGreaterThan(scoreTo(3, 3) as number)
     expect(scoreTo(2, 0)).toBeGreaterThan(scoreTo(0, 0) as number)
   })
 })

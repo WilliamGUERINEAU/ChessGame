@@ -1,4 +1,5 @@
 import { isStandable, parseBoard, type Board } from './board/board'
+import { standableFor } from './combat/combat'
 import { posKey, samePos, type Direction, type Pos } from './geometry'
 import {
   evaluateOutcome,
@@ -25,6 +26,10 @@ export interface UnitSpec {
   readonly maxHp?: number
   /** Attaque (par défaut : base du type + Force). */
   readonly atk?: number
+  /** Défense, résistance, vitesse (par défaut : base du type). */
+  readonly def?: number
+  readonly res?: number
+  readonly spd?: number
 }
 
 /** Vague de renforts : des unités qui arrivent au début d'un tour donné. */
@@ -62,14 +67,21 @@ export interface GameState {
   readonly goal: Goal
   readonly heroId: string
   readonly sideToMove: Side
-  /** Tour en cours, à partir de 1 ; augmente après chaque action de l'ennemi. */
+  /**
+   * Tour en cours, à partir de 1. Un tour = la phase du joueur (chacune de ses unités
+   * agit au plus une fois) puis celle de l'ennemi ; il augmente à la fin de la phase ennemie.
+   */
   readonly round: number
-  /** Passes consécutives des deux camps (deux d'affilée = blocage). */
+  /** Unités du camp qui joue ayant déjà agi pendant cette phase. */
+  readonly acted: readonly string[]
+  /** Élan : unités déjà relancées pendant cette phase (une fois chacune). */
+  readonly refreshed: readonly string[]
+  /** Une attaque a eu lieu pendant la phase en cours. */
+  readonly phaseFought: boolean
+  /** Phases consécutives terminées sans aucune action (deux d'affilée = blocage). */
   readonly consecutivePasses: number
-  /** Actions jouées depuis la dernière attaque (riposte comprise), tous camps confondus. */
+  /** Phases terminées d'affilée sans aucune attaque (riposte comprise). */
   readonly quietPlies: number
-  /** Élan : pièce qui rejoue immédiatement (seule à pouvoir agir, ou passer pour finir le tour). */
-  readonly bonusPieceId: string | null
   /** Renforts pas encore arrivés, dans l'ordre d'arrivée. */
   readonly reinforcements: readonly Reinforcement[]
   readonly status: Status
@@ -107,7 +119,7 @@ export function createLevel(def: LevelDefinition): GameState {
 
   const usedIds = new Set<string>()
   const buildPiece = (unit: UnitSpec): Piece => {
-    if (!isStandable(board, unit.at)) {
+    if (!standableFor(board, unit.at, unit)) {
       throw new Error(`Unité ${unit.type} placée sur une case impossible ${where(unit.at)}`)
     }
     const id = unit.id ?? nextAutoId(unit.side)
@@ -119,10 +131,15 @@ export function createLevel(def: LevelDefinition): GameState {
     const maxHp = unit.maxHp ?? unit.hp ?? stats.maxHp
     const hp = unit.hp ?? maxHp
     const atk = unit.atk ?? stats.atk
+    const def = unit.def ?? stats.def
+    const res = unit.res ?? stats.res
+    const spd = unit.spd ?? stats.spd
     if (!isPositiveInteger(maxHp) || !isPositiveInteger(hp) || hp > maxHp) {
       throw new Error(`PV invalides pour ${id} : ${hp}/${maxHp}`)
     }
-    if (!Number.isInteger(atk) || atk < 0) throw new Error(`Attaque invalide pour ${id} : ${atk}`)
+    for (const [name, value] of [['Attaque', atk], ['Défense', def], ['Résistance', res], ['Vitesse', spd]] as const) {
+      if (!Number.isInteger(value) || value < 0) throw new Error(`${name} invalide pour ${id} : ${value}`)
+    }
 
     return {
       id,
@@ -132,6 +149,9 @@ export function createLevel(def: LevelDefinition): GameState {
       hp,
       maxHp,
       atk,
+      def,
+      res,
+      spd,
       hasMoved: false,
       powers,
       shieldActive: powers.includes('shield'),
@@ -210,9 +230,11 @@ export function createLevel(def: LevelDefinition): GameState {
     heroId: hero.id,
     sideToMove: 'player' as const,
     round: 1,
+    acted: [],
+    refreshed: [],
+    phaseFought: false,
     consecutivePasses: 0,
     quietPlies: 0,
-    bonusPieceId: null,
     reinforcements,
   }
   const outcome = evaluateOutcome(draft)

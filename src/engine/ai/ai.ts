@@ -69,15 +69,26 @@ const TYPE_VALUE: Readonly<Record<PieceType, number>> = {
   knight: 3,
   pawn: 1,
 }
-/** Valeur de chaque PV restant. */
-const HP_VALUE = 1
+/**
+ * Poids de la santé de chaque type : une pièce intacte vaut sa valeur de type plus ce
+ * poids, une pièce à moitié morte la moitié du poids. Les PV comptent donc en part de
+ * PV max, quelle que soit l'échelle des statistiques.
+ */
+const HEALTH_WEIGHT: Readonly<Record<PieceType, number>> = {
+  king: 4,
+  queen: 3,
+  rook: 3,
+  bishop: 2,
+  knight: 2,
+  pawn: 1,
+}
 /** Valeur de chaque pouvoir porté (Vigueur et Force comptent déjà via PV et ATK). */
 const POWER_VALUE = 0.5
 /** Valeur de chaque point d'ATK au-delà de la base du type (Force, promotion…). */
 const BONUS_ATK_VALUE = 1
 /** Valeur d'un bouclier encore actif : il vaut à peu près une attaque encaissée. */
 const SHIELD_VALUE = 1.5
-/** Valeur supplémentaire de chaque PV du héros : l'ennemi cherche à l'user. */
+/** Valeur supplémentaire de la santé du héros (× poids de santé) : l'ennemi cherche à l'user. */
 const HERO_HP_VALUE = 3
 /**
  * En survie, l'ennemi n'a qu'un but : abattre le héros. Chaque PV du héros vaut
@@ -164,7 +175,7 @@ export function rankActions(state: GameState, options: AiOptions = {}): RankedAc
   if (actions.length <= 1) return actions.map((action) => ({ action, score: 0 }))
   const ranked = actions.map((action) => ({
     action,
-    score: childScore(state, resolveAction(state, action).state, depth - 1, -Infinity, Infinity, 1, weights),
+    score: childScore(state, advance(state, action), depth - 1, -Infinity, Infinity, 1, weights),
   }))
   // Tri stable : à score égal, l'ordre de génération est conservé.
   return ranked.sort((a, b) => b.score - a.score)
@@ -182,7 +193,7 @@ function negamax(
   if (depth === 0 || state.status !== 'ongoing') return evaluate(state, ply, weights)
   let best = -Infinity
   for (const action of orderActions(legalActions(state))) {
-    const child = resolveAction(state, action).state
+    const child = advance(state, action)
     const score = childScore(state, child, depth - 1, alpha, beta, ply + 1, weights)
     if (score > best) best = score
     if (best > alpha) alpha = best
@@ -210,8 +221,23 @@ function childScore(
 }
 
 /** Les attaques d'abord : l'élagage alpha-bêta en est plus efficace. */
+/** Attaques d'abord (meilleur élagage), fin de phase en dernier. */
 function orderActions(actions: Action[]): Action[] {
-  return [...actions].sort((a, b) => Number(b.kind === 'attack') - Number(a.kind === 'attack'))
+  const rank = (action: Action) => (action.kind === 'attack' ? 0 : action.kind === 'move' ? 1 : 2)
+  return [...actions].sort((a, b) => rank(a) - rank(b))
+}
+
+/**
+ * État après une action, pour la recherche. Une phase compte plusieurs actions (une par
+ * unité) : pour anticiper la réponse adverse sans explorer toutes les combinaisons,
+ * la recherche considère que la phase s'arrête après chaque action (les autres unités
+ * attendent). Exception : une pièce relancée par l'Élan rejoue aussitôt.
+ */
+function advance(state: GameState, action: Action): GameState {
+  const child = resolveAction(state, action).state
+  if (child.status !== 'ongoing' || child.sideToMove !== state.sideToMove || action.kind === 'pass') return child
+  if (child.refreshed.length > state.refreshed.length) return child
+  return resolveAction(child, { kind: 'pass' }).state
 }
 
 /** Évaluation du point de vue du camp qui doit jouer dans `state`. */
@@ -245,10 +271,11 @@ function positionForEnemy(state: GameState, weights: Weights): number {
   const heroHpValue = state.goal.kind === 'survive' ? SURVIVE_HERO_HP_VALUE : HERO_HP_VALUE
   let score = 0
   for (const piece of state.pieces) {
-    let value = TYPE_VALUE[piece.type] + piece.hp * HP_VALUE
-    value += Math.max(0, piece.atk - PIECES[piece.type].atk) * BONUS_ATK_VALUE
+    const health = (HEALTH_WEIGHT[piece.type] * piece.hp) / piece.maxHp
+    let value = TYPE_VALUE[piece.type] + health
+    value += Math.max(0, piece.atk - PIECES[piece.type].atk) * BONUS_ATK_VALUE * (HEALTH_WEIGHT[piece.type] / PIECES[piece.type].hp)
     value += piece.powers.length * POWER_VALUE + (piece.shieldActive ? SHIELD_VALUE : 0)
-    if (piece.id === state.heroId) value += piece.hp * heroHpValue
+    if (piece.id === state.heroId) value += health * heroHpValue
     if (piece.id === targetId) value += TARGET_BONUS
     score += piece.side === 'enemy' ? value * weights.enemySelfValue : -value
   }

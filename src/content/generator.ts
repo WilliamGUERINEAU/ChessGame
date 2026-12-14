@@ -6,6 +6,7 @@ import {
   pieceActions,
   posKey,
   seedFromString,
+  standableFor,
   type GoalDefinition,
   type LevelDefinition,
   type PieceType,
@@ -143,14 +144,14 @@ function tryLevel(rng: Rng, index: number, slot: Slot, goal: GeneratedGoal): Gen
   const place = (type: PieceType, rows: readonly number[], columns?: readonly number[]): UnitSpec | null => {
     const candidates = rows.flatMap((y) =>
       (columns ?? [...Array(WIDTH).keys()]).map((x) => ({ x, y })),
-    ).filter((p) => isStandable(board, p) && !occupied.has(posKey(p)))
+    ).filter((p) => standableFor(board, p, { type }) && !occupied.has(posKey(p)))
     if (candidates.length === 0) return null
     const at = rng.pick(candidates)
     occupied.add(posKey(at))
     return withStartingPowers<UnitSpec>({ type, side: 'enemy', at })
   }
 
-  // Survie : moins d'ennemis au départ (les renforts suivent). Interception : un coureur de plus.
+  // Survie : autant d'ennemis au départ, puis les renforts. Interception : coureurs un peu plus forts.
   const placeOnExitColor = (type: PieceType, rows: readonly number[]): UnitSpec | null => {
     const color = (EXITS[0].x + EXITS[0].y) % 2
     const columns = [...Array(WIDTH).keys()]
@@ -164,9 +165,9 @@ function tryLevel(rng: Rng, index: number, slot: Slot, goal: GeneratedGoal): Gen
   }
 
   const enemyCount =
-    goal === 'survive' ? Math.max(2, slot.enemies - 1) : goal === 'intercept' ? slot.enemies + 1 : slot.enemies
+    goal === 'survive' ? slot.enemies : slot.enemies
   const budget =
-    goal === 'survive' ? Math.round(slot.budget * 0.6) : goal === 'intercept' ? slot.budget + 3 : slot.budget
+    goal === 'survive' ? Math.round(slot.budget * 0.9) : goal === 'intercept' ? slot.budget + 2 : slot.budget
   // La Dame n'apparaît qu'en survie (au départ ou en renfort) : ailleurs, elle rend le niveau injouable.
   const types = pickEnemies(rng, enemyCount, budget, slot.queen && goal === 'survive', goal)
   const startRows = goal === 'intercept' ? [0, 1] : [0, 1, 2, 3]
@@ -174,11 +175,11 @@ function tryLevel(rng: Rng, index: number, slot: Slot, goal: GeneratedGoal): Gen
   const enemies: UnitSpec[] = []
   let target: UnitSpec | null = null
   if (goal === 'capture') {
-    // La cible : une Tour robuste (4 PV), dans un coin du fond, qu'elle garde.
+    // La cible : une Tour « boss » (24 PV, RÉS renforcée contre la magie), dans un coin du fond, qu'elle garde.
     const corner = rng.next() < 0.5 ? [0, 1] : [WIDTH - 2, WIDTH - 1]
     const placed = place('rook', [0], corner)
     if (!placed) return null
-    target = { ...placed, id: 'target', hp: 4, maxHp: 4 }
+    target = { ...placed, ...CAPTURE_TARGET }
     enemies.push(target)
   }
   for (const type of types.slice(0, goal === 'capture' ? types.length - 1 : types.length)) {
@@ -220,7 +221,7 @@ function tryLevel(rng: Rng, index: number, slot: Slot, goal: GeneratedGoal): Gen
 
   const ai =
     goal === 'survive'
-      ? { aggression: 2, boldness: DEFAULT_LEVEL_AI.boldness }
+      ? { aggression: 2, boldness: 0.7 }
       : goal === 'capture'
         ? { aggression: 0.5, boldness: DEFAULT_LEVEL_AI.boldness }
         : { aggression: DEFAULT_LEVEL_AI.aggression, boldness: DEFAULT_LEVEL_AI.boldness }
@@ -237,6 +238,9 @@ function tryLevel(rng: Rng, index: number, slot: Slot, goal: GeneratedGoal): Gen
     aiBoldness: ai.boldness,
   }
 }
+
+/** Statistiques de la cible d'un niveau de capture (une Tour renforcée). */
+export const CAPTURE_TARGET = { id: 'target', hp: 24, maxHp: 24, res: 5 } as const
 
 /** Nombre de noms par thème dans les traductions (`gen.names.<thème>.<n>`). */
 export const NAMES_PER_THEME = 6
@@ -267,7 +271,8 @@ function survivalWaves(
   occupied: Set<string>,
   index: number,
 ): { round: number; units: UnitSpec[] }[] {
-  const free = (p: Pos) => isStandable(board, p) && !occupied.has(posKey(p))
+  // Les renforts sont des Cavaliers, des Tours, des Dames ou des Pions : jamais en forêt pour les Cavaliers.
+  const free = (p: Pos) => standableFor(board, p, { type: 'knight' }) && !occupied.has(posKey(p))
   const take = (candidates: readonly Pos[]): Pos | null => {
     const options = candidates.filter(free)
     if (options.length === 0) return null

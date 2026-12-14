@@ -21,7 +21,7 @@ import fr from '../i18n/locales/fr.json'
  * Partie IA contre IA : l'ennemi joue avec les réglages du niveau, le joueur est
  * simulé par une IA qui anticipe `depth` demi-coups et vient au contact (un humain attentif fait mieux).
  */
-function selfPlay(level: LevelContent, seed: number, depth: number, maxPlies = 120) {
+function selfPlay(level: LevelContent, seed: number, depth: number, maxPlies = 600) {
   let state = createLevel(level.definition)
   const rng = createRng(seed)
   const survive = level.definition.goal.kind === 'survive'
