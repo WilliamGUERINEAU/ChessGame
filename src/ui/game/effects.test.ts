@@ -16,7 +16,7 @@ describe('effets d’une action', () => {
   it('un simple déplacement : son discret, aucun effet visuel ; la fin de partie prime', () => {
     const state = testLevel({ terrain: ['....', '....'], units: ['R...', '...k'] })
     const move = applyAction(state, { kind: 'move', pieceId: idAt(state, 0, 0), to: { x: 0, y: 1 } })
-    expect(effectsFor(state, move.state, move.events)).toEqual({ ghosts: [], floats: [], sound: 'move', fatal: null })
+    expect(effectsFor(state, move.state, move.events)).toEqual({ ghosts: [], lunges: [], floats: [], sound: 'move', fatal: null })
 
     const last = testLevel({ terrain: ['....'], units: ['R.p.'] })
     const win = applyAction(last, { kind: 'attack', pieceId: idAt(last, 0, 0), target: { x: 2, y: 0 } })

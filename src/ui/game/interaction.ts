@@ -20,6 +20,8 @@ export type Selection =
   | { readonly kind: 'piece'; readonly pieceId: string }
   /** Pièce ennemie observée : on montre sa portée et sa fiche. */
   | { readonly kind: 'inspect'; readonly pieceId: string }
+  /** Attaque visée : la prévision de combat s'affiche, un second toucher la confirme. */
+  | { readonly kind: 'forecast'; readonly pieceId: string; readonly target: Pos }
   /** Attaque choisie dont la cible survit : reste à choisir la case d'atterrissage. */
   | {
       readonly kind: 'landing'
@@ -52,18 +54,18 @@ export function interpretClick(state: GameState, selection: Selection, pos: Pos)
   }
 
   const clicked = pieceAt(state, pos)
-  if (selection.kind === 'piece') {
+  if (selection.kind === 'forecast' && samePos(selection.target, pos)) {
+    // Second toucher sur la cible : l'attaque est confirmée.
+    return confirmAttack(state, selection.pieceId, pos)
+  }
+  if (selection.kind === 'piece' || selection.kind === 'forecast') {
     const actions = pieceActions(state, selection.pieceId)
     const move = actions.find((action) => action.kind === 'move' && samePos(action.to, pos))
     if (move) return { kind: 'play', action: move }
 
-    const attacks = actions.filter((action) => action.kind === 'attack' && samePos(action.target, pos))
-    if (attacks.length === 1) return { kind: 'play', action: attacks[0] }
-    if (attacks.length > 1) {
-      const options = attacks.flatMap((action) =>
-        action.kind === 'attack' && action.landing ? [action.landing] : [],
-      )
-      return { kind: 'select', selection: { kind: 'landing', pieceId: selection.pieceId, target: pos, options } }
+    // Premier toucher sur une cible : prévision de combat.
+    if (actions.some((action) => action.kind === 'attack' && samePos(action.target, pos))) {
+      return { kind: 'select', selection: { kind: 'forecast', pieceId: selection.pieceId, target: pos } }
     }
     if (clicked?.id === selection.pieceId) return { kind: 'select', selection: NO_SELECTION }
   }
@@ -82,6 +84,15 @@ export function interpretClick(state: GameState, selection: Selection, pos: Pos)
 export interface TargetPreview {
   readonly pos: Pos
   readonly preview: AttackPreview
+}
+
+/** Confirme l'attaque de `pieceId` sur `target` : jouée, ou choix de la case d'atterrissage. */
+export function confirmAttack(state: GameState, pieceId: string, target: Pos): ClickResult {
+  const attacks = pieceActions(state, pieceId).filter((action) => action.kind === 'attack' && samePos(action.target, target))
+  if (attacks.length === 1) return { kind: 'play', action: attacks[0] }
+  if (attacks.length === 0) return { kind: 'select', selection: { kind: 'piece', pieceId } }
+  const options = attacks.flatMap((action) => (action.kind === 'attack' && action.landing ? [action.landing] : []))
+  return { kind: 'select', selection: { kind: 'landing', pieceId, target, options } }
 }
 
 export interface Highlights {
@@ -110,6 +121,7 @@ export function highlightsFor(state: GameState, selection: Selection): Highlight
     )
     return { ...NO_HIGHLIGHTS, attacks: [selection.target], landings: selection.options, previews }
   }
+  // Pièce choisie, ou attaque visée (même affichage, la cible est soulignée par la prévision).
   const actions = pieceActions(state, selection.pieceId)
   return {
     ...NO_HIGHLIGHTS,

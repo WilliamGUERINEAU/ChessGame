@@ -134,27 +134,34 @@ nouvelle pièce ou un pouvoir pour une pièce qu'il possède.
 
 ## 4. Règles de jeu
 
-### Tour ✅
-- Alternance stricte : le joueur commence ; il déplace **une** pièce, puis l'ennemi
-  (IA) en déplace **une** (un boss pourra agir deux fois).
+### Tour ✅ (phases, à la manière des RPG tactiques)
+- **Phase du joueur** puis **phase ennemie** : pendant sa phase, chaque unité du camp
+  agit **une fois** (déplacement façon échecs, éventuellement une attaque) ; les unités
+  qui ont agi sont grisées. « Terminer le tour » clôt la phase à tout moment (les
+  unités restantes attendent) ; elle se clôt seule quand toutes ont agi. Un tour =
+  les deux phases ; le compteur de tours avance à la fin de la phase ennemie.
+- **Élan** : après une capture, l'unité peut agir de nouveau (une fois par phase).
 - **Pas d'échec ni de mat** : le héros a des PV et peut aller sur une case menacée.
-- Un camp **sans aucune action possible passe** son tour. **Deux passes d'affilée**
-  (les deux camps bloqués) = **défaite**, sauf en survie où les tours continuent
-  d'avancer.
+- **Deux phases d'affilée sans aucune action** (les deux camps bloqués) = **défaite**,
+  sauf en survie ou interception où les tours continuent d'avancer.
 
 ### Pièces ✅
-- **Uniquement les 6 pièces classiques** ; la variété vient des pouvoirs.
-- Chaque pièce a des **PV** et une **ATK**. Valeurs de base **provisoires**, à
-  équilibrer (`src/engine/pieces/pieces.ts`) :
+- **Uniquement les 6 pièces classiques** (mouvements d'échecs) ; la variété vient des
+  pouvoirs, des niveaux et du triangle des armes. Statistiques de base au niveau 1
+  (`src/engine/pieces/pieces.ts`), arme et type de déplacement fixés par le type :
 
-  | Pièce | PV | ATK | Déplacement |
-  |---|---|---|---|
-  | Roi | 4 | 1 | 1 case, 8 directions |
-  | Dame | 3 | 3 | En ligne, 8 directions |
-  | Tour | 3 | 2 | En ligne, orthogonal |
-  | Fou | 2 | 2 | En ligne, diagonal |
-  | Cavalier | 2 | 2 | Saut en L, par-dessus tout |
-  | Pion | 1 | 1 | Voir ci-dessous |
+  | Pièce | PV | ATQ | DÉF | RÉS | VIT | Arme | Déplacement |
+  |---|---|---|---|---|---|---|---|
+  | Roi | 14 | 7 | 5 | 3 | 5 | épée | fantassin, 1 case |
+  | Dame | 11 | 8 | 2 | 6 | 7 | magie | fantassin, en ligne 8 directions |
+  | Tour | 14 | 7 | 7 | 1 | 2 | hache | **cuirassé** : en ligne orthogonale, **3 cases max** |
+  | Fou | 9 | 6 | 2 | 5 | 8 | magie | **volant** : en ligne diagonale, survole l'eau et la forêt |
+  | Cavalier | 11 | 7 | 4 | 2 | 6 | lance | **cavalerie** : saut en L, jamais en forêt |
+  | Pion | 7 | 6 | 2 | 1 | 4 | épée | fantassin, voir ci-dessous |
+
+- **Niveaux** (1 à 10) : gains fixes par type à chaque niveau (ex. Roi +2 PV, +1 ATQ,
+  +1 DÉF, +1 VIT). Dans un run : 30 XP par victoire, 20 par pièce abattue, un niveau
+  tous les 100 XP ; les ennemis générés montent au rythme de l'étape (1, 1, 2, 2, 3, 4).
 
 - **Pion** : avance d'**une case tout droit** (jamais en diagonale pour se déplacer),
   **deux cases à son premier coup** du niveau (ce double pas est une glissade : la
@@ -163,7 +170,15 @@ nouvelle pièce ou un pouvoir pour une pièce qu'il possède.
   défaut (peut venir d'un pouvoir).
 
 ### Combat ✅
-- Une attaque inflige **l'ATK de l'attaquant** aux PV de la cible.
+- **Dégâts** = ATQ (± triangle) − DÉF de la cible, ou − RÉS si l'attaquant manie la
+  **magie** ; jamais négatifs.
+- **Triangle des armes** : épée > hache > lance > épée, ±30 % d'ATQ (ATQ 7 → ±2) ; la
+  magie est incolore (hors triangle).
+- **Double attaque** : nettement plus rapide (VIT +5), l'attaquant frappe deux fois
+  d'affilée ; une Riposte (pouvoir) frappe aussi deux fois si la cible est nettement
+  plus rapide.
+- **Prévision de combat** avant chaque attaque (PV avant → après, dégâts ×2, triangle,
+  riposte) ; un second toucher ou « Attaquer » confirme.
 - **Cible tuée** : l'attaquant prend sa case (et glisse si c'est de la glace).
 - **Cible survivante** :
   - attaque **en ligne depuis 2 cases ou plus** : l'attaquant **s'arrête sur la case
@@ -348,6 +363,11 @@ testLevel({
   pièce capturée s'efface en fondu ; dégâts et soins s'affichent en nombres
   flottants ; **sons synthétisés** (Web Audio, aucun fichier) avec bouton muet
   mémorisé. Sans animations (mouvements réduits), ces effets sont masqués.
+- **Visuel façon RPG tactique** ✅ (SVG, en attendant les sprites Kenney) : carte en
+  prairie (deux verts, touffes d'herbe, arbres en houppiers), socle bleu (joueur) ou
+  rouge (ennemi) sous chaque unité, bandeau d'unité au-dessus du plateau (fiche de
+  l'unité choisie, le héros par défaut, ou prévision de combat), élan d'attaque animé.
+  Fiches : niveau, XP, arme (pastille à la couleur du triangle), déplacement, 5 stats.
 - **Contraste** ✅ vérifié (WCAG) en clair et en sombre : texte ≥ 4,5:1, marques du
   plateau ≥ 3:1 (le plateau reste clair en thème sombre : marques foncées).
 - Accessible au clavier (cases actives focalisables, Entrée/Espace) et aux

@@ -1,4 +1,4 @@
-import { useMemo, type KeyboardEvent } from 'react'
+import { useMemo, type CSSProperties, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   boardCells,
@@ -209,6 +209,7 @@ export function Board({
             key={piece.id}
             piece={piece}
             done={piece.side === state.sideToMove && state.acted.includes(piece.id)}
+            lunge={effects?.lunges.find((lunge) => lunge.pieceId === piece.id) ?? null}
             isHero={piece.id === state.heroId}
             isTarget={piece.id === targetId}
             hitKey={hits.includes(piece.id) ? hitKey : null}
@@ -288,16 +289,24 @@ interface PieceViewProps {
   readonly hitKey: number | null
   /** A déjà agi pendant la phase en cours (dessinée en grisé). */
   readonly done: boolean
+  /** Élan d'attaque de la dernière action. */
+  readonly lunge: { readonly dx: number; readonly dy: number } | null
 }
 
-function PieceView({ piece, isHero, isTarget, hitKey, done }: PieceViewProps) {
+function PieceView({ piece, isHero, isTarget, hitKey, done, lunge }: PieceViewProps) {
   return (
     <g
       className={`piece piece--${piece.side}${done ? ' piece--done' : ''}`}
       style={{ transform: `translate(${piece.pos.x * CELL}px, ${piece.pos.y * CELL}px)` }}
       data-piece={piece.id}
     >
+      <g
+        key={lunge ? `lunge-${hitKey ?? 0}-${lunge.dx}-${lunge.dy}` : 'still'}
+        className={lunge ? 'lunge' : undefined}
+        style={lunge ? ({ '--lx': `${lunge.dx * 28}px`, '--ly': `${lunge.dy * 28}px` } as CSSProperties) : undefined}
+      >
       {hitKey !== null && <rect key={hitKey} className="hit-flash" x="4" y="4" width={CELL - 8} height={CELL - 8} rx="12" />}
+      <ellipse className="unit-base" cx="50" cy="70" rx="30" ry="9" />
       <g transform="translate(16 5) scale(0.68)">
         <PieceGlyph type={piece.type} />
       </g>
@@ -320,6 +329,7 @@ function PieceView({ piece, isHero, isTarget, hitKey, done }: PieceViewProps) {
         </text>
       </g>
       <HpBar hp={piece.hp} maxHp={piece.maxHp} />
+      </g>
     </g>
   )
 }

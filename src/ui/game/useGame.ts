@@ -12,6 +12,7 @@ import {
 import { getAiClient } from '../aiClient'
 import { effectsFor, type ActionEffects } from './effects'
 import {
+  confirmAttack,
   highlightsFor,
   interpretClick,
   lastMoveOf,
@@ -25,7 +26,7 @@ import {
 /** Délai minimal avant le coup ennemi, pour que le joueur voie son propre coup. */
 const ENEMY_MIN_DELAY_MS = 250
 const LOG_SIZE = 30
-const NO_EFFECTS: ActionEffects = { ghosts: [], floats: [], sound: null, fatal: null }
+const NO_EFFECTS: ActionEffects = { ghosts: [], lunges: [], floats: [], sound: null, fatal: null }
 const STRIKE_EVENTS: ReadonlySet<string> = new Set(['attack', 'riposte', 'sweep', 'crush'])
 
 /** Tout ce qu'il faut pour jouer un combat, en entraînement comme dans un run. */
@@ -114,6 +115,10 @@ export interface GameController {
   /** Élan : pièce du joueur qui rejoue (il peut aussi terminer son tour). */
   readonly bonusPieceId: string | null
   readonly clickCell: (pos: Pos) => void
+  /** Confirme l'attaque visée (prévision de combat affichée). */
+  readonly confirmForecast: () => void
+  /** Annule la sélection en cours. */
+  readonly cancelSelection: () => void
   readonly pass: () => void
 }
 
@@ -156,6 +161,14 @@ export function useGame(setup: BattleSetup): GameController {
     [thinking, state, selection],
   )
 
+  const confirmForecast = useCallback(() => {
+    if (thinking || selection.kind !== 'forecast') return
+    const result = confirmAttack(state, selection.pieceId, selection.target)
+    if (result.kind === 'play') dispatch({ type: 'play', action: result.action, from: state })
+    else dispatch({ type: 'select', selection: result.selection })
+  }, [thinking, state, selection])
+  const cancelSelection = useCallback(() => dispatch({ type: 'select', selection: NO_SELECTION }), [])
+
   const playerActions = !thinking && state.status === 'ongoing' ? legalActions(state) : []
   const mustPass = playerActions.length === 1 && playerActions[0].kind === 'pass'
   const pass = useCallback(() => dispatch({ type: 'play', action: { kind: 'pass' }, from: state }), [state])
@@ -168,6 +181,8 @@ export function useGame(setup: BattleSetup): GameController {
     canEndTurn: !thinking && state.status === 'ongoing' && state.sideToMove === 'player',
     bonusPieceId: !thinking && state.status === 'ongoing' ? model.bonusPieceId : null,
     clickCell,
+    confirmForecast,
+    cancelSelection,
     pass,
   }
 }

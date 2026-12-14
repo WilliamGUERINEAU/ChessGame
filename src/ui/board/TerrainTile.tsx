@@ -12,20 +12,34 @@ export function TerrainTile({ pos, terrain }: { pos: Pos; terrain: Terrain }) {
   const dark = (pos.x + pos.y) % 2 === 1
 
   switch (terrain) {
-    case 'floor':
-      return square(dark ? 'tile tile-floor-dark' : 'tile tile-floor-light')
+    case 'floor': {
+      // Prairie : quelques touffes d'herbe placées d'après la case (toujours les mêmes).
+      const seed = (pos.x * 7 + pos.y * 13) % 5
+      return (
+        <g>
+          {square(dark ? 'tile tile-floor-dark' : 'tile tile-floor-light')}
+          {seed < 2 && (
+            <path
+              className="grass-tuft"
+              d={`M${x + 24 + seed * 30} ${y + 72} l4 -10 l3 10 m2 0 l4 -12 l3 12 m2 0 l3 -8 l3 8`}
+            />
+          )}
+        </g>
+      )
+    }
     case 'forest':
       return (
         <g>
           {square(dark ? 'tile tile-forest-dark' : 'tile tile-forest')}
           {[
-            [30, 46],
-            [68, 34],
-            [56, 74],
-          ].map(([cx, cy]) => (
+            [30, 40, 17],
+            [70, 34, 15],
+            [52, 70, 18],
+          ].map(([cx, cy, r]) => (
             <g key={`${cx}-${cy}`} className="tree">
-              <path d={`M${x + cx} ${y + cy - 16} L${x + cx + 12} ${y + cy + 6} L${x + cx - 12} ${y + cy + 6} Z`} />
-              <rect x={x + cx - 2.5} y={y + cy + 6} width="5" height="7" />
+              <rect className="trunk" x={x + cx - 3} y={y + cy + r - 6} width="6" height="10" rx="2" />
+              <circle className="canopy" cx={x + cx} cy={y + cy} r={r} />
+              <circle className="canopy-light" cx={x + cx - r / 3} cy={y + cy - r / 3} r={r / 2.4} />
             </g>
           ))}
         </g>

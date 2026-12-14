@@ -15,8 +15,16 @@ export interface FloatText {
 /** Son à jouer pour une action, du plus marquant au plus discret. */
 export type SoundCue = 'win' | 'lose' | 'capture' | 'hit' | 'promote' | 'reinforce' | 'move' | null
 
+/** Élan d'attaque : l'attaquant s'avance vers sa cible (direction en cases, −1, 0 ou 1). */
+export interface Lunge {
+  readonly pieceId: string
+  readonly dx: number
+  readonly dy: number
+}
+
 export interface ActionEffects {
   readonly ghosts: readonly Ghost[]
+  readonly lunges: readonly Lunge[]
   readonly floats: readonly FloatText[]
   readonly sound: SoundCue
   /** Défaite : la pièce qui a porté le coup fatal au héros, ou qui a atteint une sortie. */
@@ -29,6 +37,7 @@ export function effectsFor(before: GameState, after: GameState, events: readonly
     after.pieces.find((piece) => piece.id === id)?.pos ?? before.pieces.find((piece) => piece.id === id)?.pos
   const ghosts: Ghost[] = []
   const floats: FloatText[] = []
+  const lunges: Lunge[] = []
   for (const event of events) {
     switch (event.type) {
       case 'capture': {
@@ -40,6 +49,11 @@ export function effectsFor(before: GameState, after: GameState, events: readonly
       case 'riposte':
       case 'sweep':
       case 'crush': {
+        if ((event.type === 'attack' || event.type === 'riposte') && !lunges.some((l) => l.pieceId === event.pieceId)) {
+          const from = before.pieces.find((piece) => piece.id === event.pieceId)?.pos
+          const to = before.pieces.find((piece) => piece.id === event.targetId)?.pos
+          if (from && to) lunges.push({ pieceId: event.pieceId, dx: Math.sign(to.x - from.x), dy: Math.sign(to.y - from.y) })
+        }
         const pos = posOf(event.targetId)
         if (pos && event.damage > 0) floats.push({ pos, text: `−${event.damage}`, kind: 'damage' })
         break
@@ -58,7 +72,7 @@ export function effectsFor(before: GameState, after: GameState, events: readonly
         break
     }
   }
-  return { ghosts, floats, sound: soundFor(events), fatal: fatalFor(before, after, events) }
+  return { ghosts, lunges, floats, sound: soundFor(events), fatal: fatalFor(before, after, events) }
 }
 
 function fatalFor(before: GameState, after: GameState, events: readonly GameEvent[]): ActionEffects['fatal'] {

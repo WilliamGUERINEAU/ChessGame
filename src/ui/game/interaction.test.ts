@@ -34,19 +34,29 @@ describe('interpretClick', () => {
     })
   })
 
-  it('attaque directement quand il n’y a pas de choix d’atterrissage', () => {
+  it('vise d’abord (prévision de combat), puis attaque au second toucher', () => {
     const lethal = testLevel({ terrain: ['....'], units: ['Q..p'] })
     const queen = idAt(lethal, 0, 0)
-    expect(interpretClick(lethal, { kind: 'piece', pieceId: queen }, { x: 3, y: 0 })).toEqual({
+    const aimed = interpretClick(lethal, { kind: 'piece', pieceId: queen }, { x: 3, y: 0 })
+    expect(aimed).toEqual({ kind: 'select', selection: { kind: 'forecast', pieceId: queen, target: { x: 3, y: 0 } } })
+    if (aimed.kind !== 'select') throw new Error('prévision attendue')
+    expect(interpretClick(lethal, aimed.selection, { x: 3, y: 0 })).toEqual({
       kind: 'play',
       action: { kind: 'attack', pieceId: queen, target: { x: 3, y: 0 } },
+    })
+    // Un déplacement reste possible pendant la prévision.
+    expect(interpretClick(lethal, aimed.selection, { x: 1, y: 0 })).toEqual({
+      kind: 'play',
+      action: { kind: 'move', pieceId: queen, to: { x: 1, y: 0 } },
     })
   })
 
   it('demande la case d’atterrissage puis joue l’attaque choisie', () => {
     const close = testLevel({ terrain: ['....', '....'], units: ['Rr..', '....'] })
     const attacker = idAt(close, 0, 0)
-    const first = interpretClick(close, { kind: 'piece', pieceId: attacker }, { x: 1, y: 0 })
+    const aimed = interpretClick(close, { kind: 'piece', pieceId: attacker }, { x: 1, y: 0 })
+    if (aimed.kind !== 'select') throw new Error('prévision attendue')
+    const first = interpretClick(close, aimed.selection, { x: 1, y: 0 })
     expect(first.kind).toBe('select')
     if (first.kind !== 'select' || first.selection.kind !== 'landing') throw new Error('choix attendu')
     expect(first.selection.options).toContainEqual({ x: 2, y: 1 })

@@ -157,7 +157,7 @@
     "attack": "{{attacker}} → {{target}}: −{{damage}} HP",
     "capture": "Captured: {{target}}",
     "iceSlide": "Slides: {{piece}}",
-    "pass": "Turn passed ({{side}})",
+    "pass": "End of turn ({{side}})",
     "riposte": "Riposte: {{attacker}} → {{target}}: −{{damage}} HP",
     "shieldBlock": "Shield: {{piece}}",
     "promote": "Promotion: {{piece}} becomes a queen",
@@ -383,5 +383,16 @@
     "cavalry": "Cavalry",
     "flying": "Flying",
     "armored": "Armored"
+  },
+  "forecast": {
+    "title": "Combat forecast",
+    "advantage": "Advantage",
+    "disadvantage": "Disadvantage",
+    "damage": "Damage: {{damage}}",
+    "riposte": "Riposte: {{damage}}",
+    "noRiposte": "No riposte",
+    "attack": "Attack",
+    "cancel": "Cancel",
+    "hint": "Forecast shown: tap the target again or “Attack” to confirm."
   }
 }

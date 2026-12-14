@@ -10,6 +10,7 @@ import { CELL, TerrainTile } from '../board/TerrainTile'
 import { Dialog, type DialogAction } from '../Dialog'
 import { enemyThreats, type Highlights, type LogEntry, type PieceLabel } from '../game/interaction'
 import { roundLimit, roundsBeforeTimeUp, TIME_WARNING_ROUNDS } from '../game/time'
+import { CombatForecast } from '../game/CombatForecast'
 import { useGame, type BattleSetup } from '../game/useGame'
 import { powerNames } from '../powers'
 import { UnitStats } from '../UnitStats'
@@ -65,6 +66,7 @@ export function GameScreen({ levelName, levelNumber, setup, mode }: GameScreenPr
   const ended = state.status !== 'ongoing'
   const selected = selection.kind === 'none' ? undefined : findPiece(state, selection.pieceId)
   const bonusPiece = game.bonusPieceId ? findPiece(state, game.bonusPieceId) : undefined
+  const bannerPiece = selected ?? findPiece(state, state.heroId)
   const wave = nextReinforcements(state)
   const roundsLeft = roundsBeforeTimeUp(state.goal, state.round)
   const urgent = !ended && roundsLeft !== null && roundsLeft <= TIME_WARNING_ROUNDS
@@ -79,6 +81,7 @@ export function GameScreen({ levelName, levelNumber, setup, mode }: GameScreenPr
     else if (game.mustPass) hint = t('game.noMoves')
     else if (selection.kind === 'landing') hint = t('game.chooseLanding')
     else if (selection.kind === 'inspect') hint = t('game.inspectHint')
+    else if (selection.kind === 'forecast') hint = t('forecast.hint')
     else if (selection.kind === 'piece') hint = t('game.chooseTarget')
     else hint = t('game.selectPiece')
   }
@@ -124,6 +127,24 @@ export function GameScreen({ levelName, levelNumber, setup, mode }: GameScreenPr
 
       <div className="game-body">
         <div className="board-area">
+          {/* Bandeau d'unité : la prévision de combat, ou la fiche de l'unité choisie (le héros par défaut). */}
+          {selection.kind === 'forecast' && selected ? (
+            <CombatForecast
+              state={state}
+              attacker={selected}
+              target={selection.target}
+              onConfirm={game.confirmForecast}
+              onCancel={game.cancelSelection}
+            />
+          ) : (
+            bannerPiece && (
+              <PieceCard
+                piece={bannerPiece}
+                isHero={bannerPiece.id === state.heroId}
+                isTarget={state.goal.kind === 'capture' && state.goal.targetId === bannerPiece.id}
+              />
+            )
+          )}
           <Board
             state={state}
             selectedId={selected?.id ?? null}
@@ -173,14 +194,6 @@ export function GameScreen({ levelName, levelNumber, setup, mode }: GameScreenPr
               </button>
             )}
           </section>
-
-          {selected && (
-            <PieceCard
-              piece={selected}
-              isHero={selected.id === state.heroId}
-              isTarget={state.goal.kind === 'capture' && state.goal.targetId === selected.id}
-            />
-          )}
 
           <section className="journal">
             <h2>{t('game.journal')}</h2>

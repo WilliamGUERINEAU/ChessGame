@@ -228,7 +228,13 @@ summary:focus-visible {
 
 .board-area {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+}
+
+.board-area > .piece-card,
+.board-area > .forecast {
+  align-self: stretch;
 }
 
 .board {
@@ -409,9 +415,37 @@ summary:focus-visible {
   fill: var(--forest-dark);
 }
 
-.tree path,
-.tree rect {
+.grass-tuft {
+  fill: none;
+  stroke: var(--grass-tuft);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tree .canopy {
   fill: var(--tree);
+}
+
+.tree .canopy-light {
+  fill: var(--tree-light);
+}
+
+.tree .trunk {
+  fill: var(--trunk);
+}
+
+/* Socle d'équipe sous chaque unité : bleu pour le joueur, rouge pour l'ennemi. */
+.unit-base {
+  opacity: 0.9;
+}
+
+.piece--player .unit-base {
+  fill: var(--team-player);
+}
+
+.piece--enemy .unit-base {
+  fill: var(--team-enemy);
 }
 
 .tile-water {
@@ -651,11 +685,25 @@ summary:focus-visible {
   }
 }
 
+.lunge {
+  animation: lunge 280ms ease-out;
+}
+
+@keyframes lunge {
+  40% {
+    transform: translate(var(--lx), var(--ly));
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .piece {
     transition: none;
   }
 
+  .lunge,
   .hit-flash,
   .piece-ghost,
   .float-text {
@@ -1217,4 +1265,77 @@ button.army-item.is-selected {
 
 .unit-stats-grid strong {
   color: var(--text);
+}
+
+/* Bandeau d'unité et prévision de combat, au-dessus du plateau */
+.board-area > .piece-card,
+.forecast {
+  margin-bottom: 8px;
+}
+
+.forecast {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 6px 8px;
+  align-items: center;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.forecast-side {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+}
+
+.forecast-side--player {
+  border-left: 5px solid var(--team-player);
+}
+
+.forecast-side--enemy {
+  border-right: 5px solid var(--team-enemy);
+  text-align: right;
+  align-items: flex-end;
+}
+
+.forecast-glyph {
+  width: 40px;
+  height: 40px;
+}
+
+.forecast-name {
+  font-weight: 700;
+}
+
+.forecast-edge {
+  display: block;
+  font-size: 0.8rem;
+}
+
+.forecast-edge--up {
+  color: var(--success);
+}
+
+.forecast-edge--down {
+  color: var(--danger);
+}
+
+.forecast-versus {
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.forecast-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 8px;
+}
+
+.forecast-actions button {
+  flex: 1;
 }

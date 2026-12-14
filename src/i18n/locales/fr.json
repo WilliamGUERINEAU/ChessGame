@@ -157,7 +157,7 @@
     "attack": "{{attacker}} → {{target}} : −{{damage}} PV",
     "capture": "Capture : {{target}}",
     "iceSlide": "Glissade : {{piece}}",
-    "pass": "Tour passé ({{side}})",
+    "pass": "Fin du tour ({{side}})",
     "riposte": "Riposte : {{attacker}} → {{target}} : −{{damage}} PV",
     "shieldBlock": "Bouclier : {{piece}}",
     "promote": "Promotion : {{piece}} devient Dame",
@@ -383,5 +383,16 @@
     "cavalry": "Cavalerie",
     "flying": "Volant",
     "armored": "Cuirassé"
+  },
+  "forecast": {
+    "title": "Prévision de combat",
+    "advantage": "Avantage",
+    "disadvantage": "Désavantage",
+    "damage": "Dégâts : {{damage}}",
+    "riposte": "Riposte : {{damage}}",
+    "noRiposte": "Pas de riposte",
+    "attack": "Attaquer",
+    "cancel": "Annuler",
+    "hint": "Prévision affichée : touchez de nouveau la cible ou « Attaquer » pour confirmer."
   }
 }
